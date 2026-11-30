@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Frenchfries777 로그인 인증</title>
+<style>
+:root{--bg:#0b0d12;--panel:#141821;--line:#262c3a;--text:#eef0f5;--dim:#8a93a6;--gold:#ffd54a}
+@media (prefers-color-scheme:light){:root{--bg:#fff;--panel:#f4f5f8;--line:#d9dce4;--text:#111;--dim:#5d6678;--gold:#d4983e}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px}
+.box{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:19px}p{margin:0;color:var(--dim);font-size:14px}.host{color:var(--text);font-weight:700;word-break:break-all}
+input{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:600 24px/1 ui-monospace,monospace;letter-spacing:.35em;text-align:center;padding:0 10px;width:100%}
+button,a.b{height:46px;border-radius:10px;border:0;background:var(--gold);color:#1c1405;font:700 16px/1 inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+button.g,a.g{background:transparent;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:default}
+.msg{min-height:20px;font-size:14px;color:#ff7b7b}.msg.ok{color:#3fe08f}
+footer{color:var(--dim);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="box" id="box"><h1>인증 중…</h1></div>
+<footer>© 2026 Frenchfries777 CC BY-NC-ND 4.0 · Created by Frenchfries777</footer>
+<script src="https://frenchfries777.com/games/ff-auth.js?v=20261130a"></script>
+<script>
+(function(){
+  var $=function(s){ return document.querySelector(s); }, box=$('#box');
+  var q=new URLSearchParams(location.search), st=q.get('st')||'';
+  /* 인증 후 돌려보낼 수 있는 주소는 이 세 곳뿐이에요 */
+  function okNext(u){ try{ var x=new URL(u); if(x.protocol!=='https:') return null;
+    if(x.hostname==='taloric.frenchfries777.com'||x.hostname==='trlc.frenchfries777.com') return x;
+    if(x.hostname==='frenchfries777mc.github.io'&&/^\/taloric(\/|$)/.test(x.pathname)) return x; }catch(e){} return null; }
+  var dest=okNext(q.get('next')||'');
+  function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+  function show(){ box.innerHTML=''; for(var i=0;i<arguments.length;i++) box.appendChild(arguments[i]); }
+  function bad(m){ show(el('h1','','인증할 수 없어요'),el('p','',m)); }
+  if(!dest||!/^[0-9a-f]{8,64}$/.test(st)) return bad('잘못된 주소로 들어왔어요.');
+  var host=dest.hostname, ERR={wait:'조금 뒤에 다시 보내 주세요.',limit:'요청이 너무 많아요. 1시간 뒤에 다시 해 주세요.',expired:'코드가 만료됐어요. 새 코드를 받아 주세요.',locked:'틀린 횟수가 넘었어요. 새 코드를 받아 주세요.',nocode:'먼저 코드를 받아 주세요.',login:'로그인이 필요해요.'};
+  function why(e){ var m=String(e&&e.message||''); for(var k in ERR) if(m.indexOf(k)>=0) return ERR[k]; return '지금은 인증할 수 없어요. 잠시 뒤에 다시 해 주세요.'; }
+
+  /* 인증 방법별 진행 자리: 지금은 chat(업데이트 소식 코드)뿐이고, 2단계 인증이 생기면 여기에 그 방법을 더해요 */
+  var METHODS={ chat:runChat };
+
+  function boot(){
+    if(!window.FFAuth){ return setTimeout(boot,200); }
+    FFAuth.ready.then(async function(sb){
+      var me=FFAuth.user();
+      if(!sb) return bad('연결할 수 없어요. 새로고침해 주세요.');
+      if(!me){ var b=el('button','','로그인'); b.onclick=function(){ FFAuth.openLogin('in'); }; return show(el('h1','','먼저 로그인해 주세요'),el('p','',''),b); }
+      var m='chat'; try{ var r=await sb.rpc('ff_tal_method'); if(r&&r.data) m=r.data; }catch(e){}
+      if(!METHODS[m]) return bad('이 계정의 인증 방법을 아직 지원하지 않아요.');
+      METHODS[m](sb,me);
+    });
+  }
+
+  function runChat(sb,me){
+    var nm=''; try{ nm=FFAuth.nickname(); }catch(e){}
+    var msg=el('div','msg'), go=el('button','','코드 받기'), box1=el('p','',''); box1.appendChild(document.createTextNode('인증 코드를 업데이트 소식 채팅방으로 보내요.'));
+    go.onclick=send;
+    show(el('h1','',(nm?nm+' 님, ':'')+'로그인 인증'),(function(){ var p=el('p',''); p.appendChild(el('span','host',host)); p.appendChild(document.createTextNode(' 에 로그인해요.')); return p; })(),box1,go,msg);
+    var tries=0;
+    async function send(){
+      go.disabled=true; msg.className='msg'; msg.textContent='';
+      var r=await sb.rpc('ff_tal_send',{h:host});
+      if(r.error){ go.disabled=false; msg.textContent=why(r.error); return; }
+      tries=0; codeStep();
+    }
+    function codeStep(){
+      var inp=el('input'); inp.inputMode='numeric'; inp.maxLength=6; inp.autocomplete='one-time-code'; inp.placeholder='••••••';
+      var ok=el('button','','확인'), re=el('button','g','코드 다시 받기'), op=el('a','b g','업데이트 소식 열기'), mm=el('div','msg');
+      op.href='/'; op.target='_blank'; op.rel='noopener';
+      var left=30; re.disabled=true; var iv=setInterval(function(){ left--; if(left<=0){ clearInterval(iv); re.disabled=false; re.textContent='코드 다시 받기'; } else re.textContent='코드 다시 받기 ('+left+')'; },1000); re.textContent='코드 다시 받기 (30)';
+      re.onclick=function(){ clearInterval(iv); send(); };
+      inp.oninput=function(){ inp.value=inp.value.replace(/\D/g,'').slice(0,6); ok.disabled=inp.value.length!==6; }; ok.disabled=true;
+      inp.onkeydown=function(e){ if(e.key==='Enter'&&!ok.disabled) ok.click(); };
+      ok.onclick=async function(){
+        ok.disabled=true; mm.className='msg'; mm.textContent='';
+        var r=await sb.rpc('ff_tal_check',{c:inp.value});
+        if(r.error){ mm.textContent=why(r.error); return; }
+        if(r.data!==true){ tries++; mm.textContent='코드가 달라요 ('+Math.max(0,5-tries)+'번 남았어요)'; ok.disabled=false; inp.select(); return; }
+        mm.className='msg ok'; mm.textContent='확인됐어요. 이동 중…';
+        try{
+          var s=(await sb.auth.getSession()).data.session;
+          var f=await fetch(sb.supabaseUrl+'/functions/v1/dynamic-action',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({mode:'tal',host:host})});
+          var j=f.ok?await f.json():null; if(!j||!j.t) throw 0;
+          location.replace(dest.origin+dest.pathname+dest.search+'#ffsso='+encodeURIComponent(j.t)+'&st='+st);
+        }catch(e){ mm.className='msg'; mm.textContent='이동하지 못했어요. 코드를 다시 받아 주세요.'; }
+      };
+      show(el('h1','','코드를 입력하세요'),(function(){ var p=el('p',''); p.textContent='업데이트 소식 채팅방에 6자리 코드가 왔어요. 5분 안에 입력해 주세요.'; return p; })(),inp,ok,mm,op,re);
+      inp.focus();
+    }
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
