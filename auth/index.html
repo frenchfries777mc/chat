@@ -39,8 +39,71 @@ footer{color:var(--dim);font-size:12px;text-align:center}
   var host=dest.hostname, ERR={wait:'조금 뒤에 다시 보내 주세요.',limit:'요청이 너무 많아요. 1시간 뒤에 다시 해 주세요.',expired:'코드가 만료됐어요. 새 코드를 받아 주세요.',locked:'틀린 횟수가 넘었어요. 새 코드를 받아 주세요.',nocode:'먼저 코드를 받아 주세요.',login:'로그인이 필요해요.'};
   function why(e){ var m=String(e&&e.message||''); for(var k in ERR) if(m.indexOf(k)>=0) return ERR[k]; return '지금은 인증할 수 없어요. 잠시 뒤에 다시 해 주세요.'; }
 
+
+  /* 인증을 마친 뒤: 서버에서 로그인표를 받아 Taloric로 돌려보내요 */
+  async function arrive(sb,mm){
+    mm.className='msg ok'; mm.textContent='확인됐어요. 이동 중…';
+    try{
+      var s=(await sb.auth.getSession()).data.session;
+      var f=await fetch(sb.supabaseUrl+'/functions/v1/dynamic-action',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({mode:'tal',host:host})});
+      var j=f.ok?await f.json():null; if(!j||!j.t) throw 0;
+      location.replace(dest.origin+dest.pathname+dest.search+'#ffsso='+encodeURIComponent(j.t)+'&st='+st);
+    }catch(e){ mm.className='msg'; mm.textContent='이동하지 못했어요. 처음부터 다시 해 주세요.'; }
+  }
+  var ERR2={noemail:'등록된 이메일이 없어요.',nokey:'메일 보내기가 아직 준비되지 않았어요.',send:'메일을 보내지 못했어요. 잠시 뒤에 다시 해 주세요.',method:'이 방법은 켜져 있지 않아요.'};
+  var _why=why; why=function(e){ var x=String((e&&(e.message||e.error))||e||''); for(var k in ERR2) if(x.indexOf(k)>=0) return ERR2[k]; return _why(e); };
+
+  /* 2단계 인증이 켜져 있으면: 켠 방법(이메일 코드, 백업 코드)으로 인증해요 */
+  function runMfa(sb,me,info){
+    var nm=''; try{ nm=FFAuth.nickname(); }catch(e){}
+    var head=el('h1','',(nm?nm+' 님, ':'')+'2단계 인증'), who=el('p',''); who.appendChild(el('span','host',host)); who.appendChild(document.createTextNode(' 에 로그인해요.'));
+    var msg=el('div','msg');
+    function menu(){
+      var items=[head,who];
+      if(info.email){ var b1=el('button','','이메일로 코드 받기 ('+info.email+')'); b1.onclick=emailStep; items.push(b1); }
+      if(info.backup){ var b2=el('button',info.email?'g':'','백업 코드로 인증'); b2.onclick=backupStep; items.push(b2); }
+      items.push(msg); show.apply(null,items);
+    }
+    async function emailStep(){
+      msg.className='msg'; msg.textContent='보내는 중…';
+      try{
+        var s=(await sb.auth.getSession()).data.session;
+        var f=await fetch(sb.supabaseUrl+'/functions/v1/ff-mail',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({purpose:'login',host:host})});
+        var j=await f.json().catch(function(){return {};}); if(!f.ok||!j.ok) throw {message:j.error||'send'};
+      }catch(e){ msg.textContent=why(e); return; }
+      var inp=el('input'); inp.inputMode='numeric'; inp.maxLength=6; inp.autocomplete='one-time-code'; inp.placeholder='••••••';
+      var ok=el('button','','확인'), re=el('button','g','다른 방법 고르기'), mm=el('div','msg'), tries=0; ok.disabled=true;
+      inp.oninput=function(){ inp.value=inp.value.replace(/\D/g,'').slice(0,6); ok.disabled=inp.value.length!==6; };
+      inp.onkeydown=function(e){ if(e.key==='Enter'&&!ok.disabled) ok.click(); };
+      re.onclick=function(){ msg.textContent=''; menu(); };
+      ok.onclick=async function(){
+        ok.disabled=true; mm.className='msg'; mm.textContent='';
+        var r=await sb.rpc('ff_tal_check',{c:inp.value});
+        if(r.error){ mm.textContent=why(r.error); return; }
+        if(r.data!==true){ tries++; mm.textContent='코드가 달라요 ('+Math.max(0,5-tries)+'번 남았어요)'; ok.disabled=false; inp.select(); return; }
+        await arrive(sb,mm);
+      };
+      show(el('h1','','코드를 입력하세요'),el('p','','등록한 이메일('+info.email+')로 6자리 코드를 보냈어요. 5분 안에 입력해 주세요.'),inp,ok,mm,re); inp.focus();
+    }
+    function backupStep(){
+      var inp=el('input'); inp.placeholder='xxxxx-xxxxx'; inp.autocomplete='off'; inp.maxLength=11; inp.style.fontSize='20px'; inp.style.letterSpacing='.15em';
+      var ok=el('button','','확인'), re=el('button','g','다른 방법 고르기'), mm=el('div','msg');
+      inp.onkeydown=function(e){ if(e.key==='Enter') ok.click(); };
+      re.onclick=function(){ msg.textContent=''; menu(); };
+      ok.onclick=async function(){
+        ok.disabled=true; mm.className='msg'; mm.textContent='';
+        var r=await sb.rpc('ff_tal_backup',{c:inp.value,h:host});
+        if(r.error){ mm.textContent=why(r.error); ok.disabled=false; return; }
+        if(r.data!==true){ mm.textContent='코드가 달라요.'; ok.disabled=false; inp.select(); return; }
+        await arrive(sb,mm);
+      };
+      show(el('h1','','백업 코드를 입력하세요'),el('p','','저장해 둔 백업 코드 중 아직 안 쓴 것 하나를 입력해 주세요. 한 번 쓴 코드는 다시 못 써요.'),inp,ok,mm,re); inp.focus();
+    }
+    menu();
+  }
+
   /* 인증 방법별 진행 자리: 지금은 chat(업데이트 소식 코드)뿐이고, 2단계 인증이 생기면 여기에 그 방법을 더해요 */
-  var METHODS={ chat:runChat };
+  var METHODS={ chat:runChat, mfa:runMfa };
 
   function boot(){
     if(!window.FFAuth){ return setTimeout(boot,200); }
@@ -48,9 +111,10 @@ footer{color:var(--dim);font-size:12px;text-align:center}
       var me=FFAuth.user();
       if(!sb) return bad('연결할 수 없어요. 새로고침해 주세요.');
       if(!me){ var b=el('button','','로그인'); b.onclick=function(){ FFAuth.openLogin('in'); }; return show(el('h1','','먼저 로그인해 주세요'),el('p','',''),b); }
-      var m='chat'; try{ var r=await sb.rpc('ff_tal_method'); if(r&&r.data) m=r.data; }catch(e){}
+      var info={mode:'chat'}; try{ var r=await sb.rpc('ff_tal_methods'); if(r&&r.data) info=r.data; }catch(e){}
+      var m=info.mode;
       if(!METHODS[m]) return bad('이 계정의 인증 방법을 아직 지원하지 않아요.');
-      METHODS[m](sb,me);
+      METHODS[m](sb,me,info);
     });
   }
 
@@ -79,13 +143,7 @@ footer{color:var(--dim);font-size:12px;text-align:center}
         var r=await sb.rpc('ff_tal_check',{c:inp.value});
         if(r.error){ mm.textContent=why(r.error); return; }
         if(r.data!==true){ tries++; mm.textContent='코드가 달라요 ('+Math.max(0,5-tries)+'번 남았어요)'; ok.disabled=false; inp.select(); return; }
-        mm.className='msg ok'; mm.textContent='확인됐어요. 이동 중…';
-        try{
-          var s=(await sb.auth.getSession()).data.session;
-          var f=await fetch(sb.supabaseUrl+'/functions/v1/dynamic-action',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({mode:'tal',host:host})});
-          var j=f.ok?await f.json():null; if(!j||!j.t) throw 0;
-          location.replace(dest.origin+dest.pathname+dest.search+'#ffsso='+encodeURIComponent(j.t)+'&st='+st);
-        }catch(e){ mm.className='msg'; mm.textContent='이동하지 못했어요. 코드를 다시 받아 주세요.'; }
+        await arrive(sb,mm);
       };
       show(el('h1','','코드를 입력하세요'),(function(){ var p=el('p',''); p.textContent='업데이트 소식 채팅방에 6자리 코드가 왔어요. 5분 안에 입력해 주세요.'; return p; })(),inp,ok,mm,op,re);
       inp.focus();
