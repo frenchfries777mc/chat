@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>2단계 인증 설정 · Frenchfries777</title>
+<style>
+:root{--bg:#0b0d12;--panel:#141821;--line:#262c3a;--text:#eef0f5;--dim:#8a93a6;--gold:#ffd54a;--ok:#3fe08f;--bad:#ff7b7b}
+@media (prefers-color-scheme:light){:root{--bg:#fff;--panel:#f4f5f8;--line:#d9dce4;--text:#111;--dim:#5d6678;--gold:#d4983e;--ok:#14854a;--bad:#c62828}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:20px 16px 32px;gap:14px;min-height:100%}
+main{width:min(460px,100%);display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:21px}h2{margin:0;font-size:17px}p{margin:0;color:var(--dim);font-size:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.st{font-size:13px;font-weight:700}.st.on{color:var(--ok)}.st.off{color:var(--dim)}
+input{height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:500 16px/1 inherit;padding:0 12px;width:100%}
+input.code{font:600 22px/1 ui-monospace,monospace;letter-spacing:.3em;text-align:center}
+button,a.b{height:44px;border-radius:10px;border:0;background:var(--gold);color:#1c1405;font:700 15px/1 inherit;cursor:pointer;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.g,a.g{background:transparent;color:var(--text);border:1px solid var(--line)}button.d{background:transparent;color:var(--bad);border:1px solid var(--bad)}button:disabled{opacity:.5;cursor:default}
+.msg{min-height:20px;font-size:14px;color:var(--bad)}.msg.ok{color:var(--ok)}
+.codes{display:grid;grid-template-columns:1fr 1fr;gap:6px;font:600 16px/1.4 ui-monospace,monospace;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px;user-select:all}
+.note{font-size:13px;color:var(--dim)}
+footer{color:var(--dim);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<main id="m"><div class="box"><h1>불러오는 중…</h1></div></main>
+<footer>© 2026 Frenchfries777 CC BY-NC-ND 4.0 · Created by Frenchfries777</footer>
+<script src="https://frenchfries777.com/games/ff-auth.js?v=20261130a"></script>
+<script>
+(function(){
+  var m=document.getElementById('m'), sb=null, S=null;
+  function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+  var ERR={wait:'조금 뒤에 다시 보내 주세요.',limit:'요청이 너무 많아요. 1시간 뒤에 다시 해 주세요.',expired:'코드가 만료됐어요. 새 코드를 받아 주세요.',locked:'틀린 횟수가 넘었어요. 잠시 뒤에 다시 해 주세요.',nocode:'먼저 코드를 받아 주세요.',login:'로그인이 필요해요.',email:'이메일 주소를 확인해 주세요.',noemail:'이메일을 먼저 등록해 주세요.',nokey:'메일 보내기가 아직 준비되지 않았어요.',send:'메일을 보내지 못했어요. 잠시 뒤에 다시 해 주세요.'};
+  function why(e){ var x=String((e&&(e.message||e.error))||e||''); for(var k in ERR) if(x.indexOf(k)>=0) return ERR[k]; return '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요.'; }
+  function box(){ var b=el('div','box'); for(var i=0;i<arguments.length;i++) if(arguments[i]) b.appendChild(arguments[i]); return b; }
+  function paint(){ m.innerHTML=''; for(var i=0;i<arguments.length;i++) m.appendChild(arguments[i]); }
+  async function mail(purpose){
+    var s=(await sb.auth.getSession()).data.session;
+    var f=await fetch(sb.supabaseUrl+'/functions/v1/ff-mail',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({purpose:purpose})});
+    var j=await f.json().catch(function(){return {};});
+    if(!f.ok||!j.ok) throw {message:j.error||'send'};
+    return j;
+  }
+  async function load(){ var r=await sb.rpc('ff_mfa_status'); if(r.error) throw r.error; S=r.data; }
+
+  /* 이미 켜져 있을 때 바꾸려면: 이메일 코드(6자리) 또는 백업 코드를 입력해야 해요 */
+  function proofBox(onDone,label){
+    var inp=el('input'); inp.placeholder='이메일 코드 6자리 또는 백업 코드'; inp.autocomplete='off';
+    var go=el('button','',label||'확인'), ask=el('button','g','이메일로 코드 받기'), mm=el('div','msg');
+    ask.style.display=S.email_ok?'':'none';
+    ask.onclick=async function(){ ask.disabled=true; mm.className='msg'; mm.textContent=''; try{ await mail('change'); mm.className='msg ok'; mm.textContent='코드를 보냈어요. 메일함을 확인해 주세요.'; setTimeout(function(){ ask.disabled=false; },30000); }catch(e){ mm.textContent=why(e); ask.disabled=false; } };
+    go.onclick=async function(){ go.disabled=true; mm.className='msg'; mm.textContent=''; try{ var ok=await onDone(inp.value.trim()); if(ok===false){ mm.textContent='코드가 달라요.'; go.disabled=false; } }catch(e){ mm.textContent=why(e); go.disabled=false; } };
+    var w=el('div'); w.style.cssText='display:flex;flex-direction:column;gap:8px';
+    var t=el('p','','본인 확인이 필요해요. 이메일 코드 또는 백업 코드를 입력해 주세요.');
+    [t,inp,el('div','row')].forEach(function(x){ w.appendChild(x); }); var r=w.lastChild; r.appendChild(go); r.appendChild(ask); w.appendChild(mm);
+    return w;
+  }
+
+  function view(){
+    var h=el('h1','','2단계 인증');
+    var intro=el('p','','Taloric에 로그인할 때 쓰는 인증 방법이에요. 아무것도 켜지 않으면 업데이트 소식 채팅방으로 코드가 가요. 하나라도 켜면 켠 방법으로만 인증해요.');
+    var bBackup=backupBox(), bEmail=emailBox(), off=offBox();
+    paint(h,intro,bEmail,bBackup,off);
+  }
+
+  function emailBox(){
+    var st=el('div','st '+(S.email_ok?'on':'off'),S.email_ok?'켜짐 · '+S.email:(S.email?'확인 전 · '+S.email:'꺼짐'));
+    var body=el('div'); body.style.cssText='display:flex;flex-direction:column;gap:8px';
+    var b=box(el('h2','','이메일 코드'),st,el('p','','로그인할 때 등록한 이메일로 6자리 코드를 보내요. 5분 안에 입력하고, 틀리면 5번까지 시도할 수 있어요.'),body);
+    if(S.email_ok){
+      var ch=el('button','g','이메일 바꾸기'); ch.onclick=function(){ body.innerHTML=''; body.appendChild(proofBox(async function(p){ return enrollStep(body,p); },'다음')); }; body.appendChild(ch);
+    } else enrollForm(body,null);
+    return b;
+  }
+  function enrollForm(body,proof){
+    body.innerHTML='';
+    var inp=el('input'); inp.type='email'; inp.placeholder='이메일 주소'; inp.autocomplete='email';
+    var go=el('button','','인증 코드 받기'), mm=el('div','msg');
+    go.onclick=async function(){ go.disabled=true; mm.className='msg'; mm.textContent=''; await doEnroll(body,inp.value,proof,mm,go); };
+    body.appendChild(inp); body.appendChild(go); body.appendChild(mm);
+  }
+  async function enrollStep(body,proof){
+    /* 증명이 맞는지는 이메일 저장할 때 서버가 확인해요. 여기서는 새 이메일 입력 칸만 보여줘요 */
+    enrollForm(body,proof); return true;
+  }
+  async function doEnroll(body,email,proof,mm,go){
+    try{
+      var r=await sb.rpc('ff_mfa_email_set',{e:email,proof:proof}); if(r.error) throw r.error;
+      if(r.data!==true){ mm.textContent='본인 확인 코드가 달라요.'; go.disabled=false; return; }
+      await mail('enroll');
+      body.innerHTML='';
+      var c=el('input','code'); c.inputMode='numeric'; c.maxLength=6; c.placeholder='••••••'; c.autocomplete='one-time-code';
+      var ok=el('button','','확인'), m2=el('div','msg'); ok.disabled=true;
+      c.oninput=function(){ c.value=c.value.replace(/\D/g,'').slice(0,6); ok.disabled=c.value.length!==6; };
+      ok.onclick=async function(){ ok.disabled=true; m2.textContent=''; var q=await sb.rpc('ff_mfa_email_confirm',{c:c.value}); if(q.error){ m2.textContent=why(q.error); return; } if(q.data!==true){ m2.textContent='코드가 달라요.'; ok.disabled=false; return; } await load(); view(); };
+      body.appendChild(el('p','','메일로 6자리 코드를 보냈어요. 메일함(스팸함도)을 확인해 주세요.')); body.appendChild(c); body.appendChild(ok); body.appendChild(m2);
+    }catch(e){ mm.textContent=why(e); go.disabled=false; }
+  }
+
+  function backupBox(){
+    var st=el('div','st '+(S.backup_on?'on':'off'),S.backup_on?'켜짐 · 남은 코드 '+S.backup_left+'개':'꺼짐');
+    var body=el('div'); body.style.cssText='display:flex;flex-direction:column;gap:8px';
+    var b=box(el('h2','','백업 코드'),st,el('p','','한 번씩만 쓸 수 있는 코드 10개예요. 새로 만들면 예전 코드는 모두 못 써요. 코드는 만들 때 한 번만 보여 주니까 꼭 따로 저장해 두세요.'),body);
+    var mk=el('button','',S.backup_on?'새로 만들기':'백업 코드 만들기');
+    function make(proof){
+      return sb.rpc('ff_mfa_backup_make',{proof:proof}).then(function(r){
+        if(r.error) throw r.error;
+        if(!r.data) return false;
+        showCodes(body,r.data); return true;
+      });
+    }
+    mk.onclick=function(){ if(S.email_ok||S.backup_on){ body.innerHTML=''; body.appendChild(proofBox(make,'새로 만들기')); } else make(null).catch(function(e){ er.textContent=why(e); }); };
+    var er=el('div','msg'); body.appendChild(mk); body.appendChild(er);
+    return b;
+  }
+  function showCodes(body,list){
+    body.innerHTML='';
+    var g=el('div','codes'); list.forEach(function(c){ g.appendChild(el('div','',c)); });
+    var text=list.join('\n');
+    var cp=el('button','g','복사'), dl=el('a','b g','파일로 저장'), done=el('button','','저장했어요');
+    cp.onclick=function(){ try{ navigator.clipboard.writeText(text); cp.textContent='복사했어요'; }catch(e){ cp.textContent='길게 눌러 직접 복사해 주세요'; } };
+    dl.href='data:text/plain;charset=utf-8,'+encodeURIComponent('Frenchfries777 백업 코드 (한 번씩만 사용)\n'+text+'\n'); dl.download='frenchfries777-backup-codes.txt';
+    done.onclick=async function(){ await load(); view(); };
+    body.appendChild(el('p','note','지금 안 저장하면 다시 볼 수 없어요.')); body.appendChild(g);
+    var r=el('div','row'); r.appendChild(cp); r.appendChild(dl); body.appendChild(r); body.appendChild(done);
+  }
+
+  function offBox(){
+    if(!S.enabled) return null;
+    var body=el('div'); body.style.cssText='display:flex;flex-direction:column;gap:8px';
+    var b=box(el('h2','','2단계 인증 끄기'),el('p','','끄면 이메일과 백업 코드가 모두 지워지고, 업데이트 소식 채팅방 코드로 돌아가요.'),body);
+    var d=el('button','d','모두 끄기');
+    d.onclick=function(){ body.innerHTML=''; body.appendChild(proofBox(async function(p){ var r=await sb.rpc('ff_mfa_disable',{proof:p}); if(r.error) throw r.error; if(r.data!==true) return false; await load(); view(); return true; },'끄기')); };
+    body.appendChild(d); return b;
+  }
+
+  function boot(){
+    if(!window.FFAuth) return setTimeout(boot,200);
+    FFAuth.ready.then(async function(s){
+      sb=s; if(!sb) return paint(box(el('h1','','연결할 수 없어요'),el('p','','새로고침해 주세요.')));
+      if(!FFAuth.user()){ var b=el('button','','로그인'); b.onclick=function(){ FFAuth.openLogin('in'); }; return paint(box(el('h1','','먼저 로그인해 주세요'),b)); }
+      try{ await load(); view(); }catch(e){ paint(box(el('h1','','불러오지 못했어요'),el('p','',why(e)))); }
+    });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
