@@ -35,7 +35,7 @@ footer{color:var(--dim);font-size:12px;text-align:center}
   var ERR={wait:'조금 뒤에 다시 보내 주세요.',limit:'요청이 너무 많아요. 1시간 뒤에 다시 해 주세요.',expired:'코드가 만료됐어요. 새 코드를 받아 주세요.',locked:'틀린 횟수가 넘었어요. 잠시 뒤에 다시 해 주세요.',nocode:'먼저 코드를 받아 주세요.',login:'로그인이 필요해요.',email:'이메일 주소를 확인해 주세요.',noemail:'이메일을 먼저 등록해 주세요.',nokey:'메일 보내기가 아직 준비되지 않았어요.',send:'메일을 보내지 못했어요. 잠시 뒤에 다시 해 주세요.'};
   function why(e){ var x=String((e&&(e.message||e.error))||e||''); for(var k in ERR) if(x.indexOf(k)>=0) return ERR[k]; return '지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요.'; }
   function box(){ var b=el('div','box'); for(var i=0;i<arguments.length;i++) if(arguments[i]) b.appendChild(arguments[i]); return b; }
-  function paint(){ m.innerHTML=''; for(var i=0;i<arguments.length;i++) m.appendChild(arguments[i]); }
+  function paint(){ m.innerHTML=''; for(var i=0;i<arguments.length;i++) if(arguments[i]) m.appendChild(arguments[i]); }
   async function mail(purpose){
     var s=(await sb.auth.getSession()).data.session;
     var f=await fetch(sb.supabaseUrl+'/functions/v1/ff-mail',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({purpose:purpose})});
@@ -71,7 +71,8 @@ footer{color:var(--dim);font-size:12px;text-align:center}
     var b=box(el('h2','','이메일 코드'),st,el('p','','로그인할 때 등록한 이메일로 6자리 코드를 보내요. 5분 안에 입력하고, 틀리면 5번까지 시도할 수 있어요.'),body);
     if(S.email_ok){
       var ch=el('button','g','이메일 바꾸기'); ch.onclick=function(){ body.innerHTML=''; body.appendChild(proofBox(async function(p){ return enrollStep(body,p); },'다음')); }; body.appendChild(ch);
-    } else enrollForm(body,null);
+    } else if(S.backup_on){ body.appendChild(el('p','note','백업 코드가 켜져 있어서, 이메일을 등록하려면 백업 코드 하나로 본인 확인을 해야 해요.')); body.appendChild(proofBox(async function(p){ return enrollStep(body,p); },'다음')); }
+    else enrollForm(body,null);
     return b;
   }
   function enrollForm(body,proof){
