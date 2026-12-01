@@ -562,7 +562,7 @@ var V2=false, PL=false, polls={}, pollVotes={}, pollWant={}, bets={}, wikiPages=
 var GAME_NAMES={tumblecrown:'Tumble Crown'}, GAMES={}, GSITE={};
 (function(){
   var R=window.FF_REG, B='https://frenchfries777.com/games/';
-  if(!Array.isArray(R)||!R.length) R=[{id:'stickseum',name:'Stickseum'},{id:'crownenvoy',name:'Crown Envoy'},{id:'beaconfall',name:'Beaconfall'},{id:'isleport',name:'Isleport'},{id:'vowkeep',name:'Vowkeep'},{id:'dummyparty',name:'Dummy Party'},{id:'gatecrash',name:'Gatecrash'},{id:'tumblecrown',name:'Tumblecrown',site:B+'prototypes/tumblecrown/'},{id:'seumarena',name:'SeumArena',site:'https://frenchfries777.com/seumarena/site/'}];
+  if(!Array.isArray(R)||!R.length) R=[{id:'stickseum',name:'Stickseum'},{id:'crownenvoy',name:'Crown Envoy'},{id:'beaconfall',name:'Beaconfall'},{id:'isleport',name:'Isleport'},{id:'vowkeep',name:'Vowkeep'},{id:'dummyparty',name:'Dummy Party'},{id:'gatecrash',name:'Gatecrash'},{id:'tumblecrown',name:'Tumble Crown',site:B+'prototypes/tumblecrown/'},{id:'seumarena',name:'SeumArena',site:'https://frenchfries777.com/seumarena/site/'}];
   R.forEach(function(e){ if(!e||!e.id||e.hub) return; GAMES[e.id]=GAME_NAMES[e.id]||e.name||e.id; GSITE[e.id]=e.site||(B+e.id+'/'); });
 })();
 function gname(g){ return g==='hub'?'허브':g==='ff'?'Frenchfries777':(GAMES[g]||g); }
