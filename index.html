@@ -15,13 +15,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FF Chat">
+<link rel="preconnect" href="https://frenchfries777.com">
+<link rel="preconnect" href="https://kebsbuvuutilitwlvxzv.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <script>try{ if(/[?&]ffinstall=1(&|$)/.test(location.search)) sessionStorage.setItem('ffInstall',String(Date.now())); }catch(e){}</script>
 <script>
 (function(){ var SUB='https://chat.frenchfries777.com/'; if(!/^(www\.)?frenchfries777\.com$/.test(location.hostname)||/[?&]nosub=1/.test(location.search)) return;
   try{ fetch(SUB+'manifest.webmanifest',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j&&j.short_name==='FF Chat') location.replace(SUB+location.search.replace(/^\?/,'?')+location.hash); }).catch(function(){}); }catch(e){} })();
 </script>
-<script>(function(){ try{ var t0=Date.parse(document.lastModified); if(!t0) return; fetch(location.pathname,{cache:'no-store',credentials:'omit'}).then(function(r){ var lm=Date.parse(r.headers.get('last-modified')||''); if(lm&&lm-t0>2000){ var k='ffc-fresh-'+lm; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); var u=new URL(location.href); u.searchParams.set('_',String(lm)); location.replace(u.toString()); } }).catch(function(){}); }catch(e){} })();</script>
+<script>(function(){ try{ var t0=Date.parse(document.lastModified); if(!t0) return; fetch(location.pathname,{method:'HEAD',cache:'no-store',credentials:'omit'}).then(function(r){ var lm=Date.parse(r.headers.get('last-modified')||''); if(lm&&lm-t0>2000){ var k='ffc-fresh-'+lm; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); var u=new URL(location.href); u.searchParams.set('_',String(lm)); location.replace(u.toString()); } }).catch(function(){}); }catch(e){} })();</script>
 <script src="https://frenchfries777.com/games/ff-lang.js?v=20261129a"></script>
 <script src="https://frenchfries777.com/games/ff-auth.js?v=20261126e"></script>
 <style>
@@ -268,10 +273,19 @@ function toast(s){ var t=el('div','toast',s); document.body.appendChild(t); setT
 
 async function boot(){
   if(!window.FFAuth){ return setTimeout(boot,200); }
-  await FFAuth.ready; sb=FFAuth.client(); me=FFAuth.user(); await detectV2(); await detectV3(); await detectEm(); await detectPoll();
+  await FFAuth.ready; sb=FFAuth.client(); me=FFAuth.user(); if(flagsLoad()) detectAll(); else await detectAll();
   FFAuth.onChange(function(){ var u=FFAuth.user(); if((u&&u.id)!==(me&&me.id)){ me=u; start(); } });
   start(); if(me&&EM) emoteNotices();
 }
+/* 기능 확인(테이블이 있는지) 4개를 차례로 기다리지 않고 한꺼번에 물어요. 결과는 예전과 같아요: 앞 기능(메시지 종류)이 없으면 뒤 기능도 없는 걸로 쳐요 */
+async function detectAll(){
+  function has(t,c){ return sb.from(t).select(c).limit(1).then(function(x){ return !x.error; },function(){ return false; }); }
+  var r=await Promise.all([has('ffc_msgs','kind,meta'),has('ffc_reacts','msg_id'),has('ffc_emotes','id'),has('ffc_polls','id')]);
+  V2=r[0]; V3=V2&&r[1]; EM=V2&&r[2]; PL=V2&&r[3]; if(V2) COLS='id,user_id,body,created_at,kind,meta';
+  try{ localStorage.setItem('ffc-flags',JSON.stringify([V2,V3,EM,PL])); }catch(e){}
+}
+/* 지난번 확인 결과가 있으면 그대로 먼저 써요 (확인은 뒤에서 다시 해서 바뀌었으면 고쳐요). 첫 방문에만 확인이 끝나길 기다려요 */
+function flagsLoad(){ try{ var f=JSON.parse(localStorage.getItem('ffc-flags')||'null'); if(!Array.isArray(f)||f.length!==4) return false; V2=!!f[0]; V3=!!f[1]; EM=!!f[2]; PL=!!f[3]; if(V2) COLS='id,user_id,body,created_at,kind,meta'; return true; }catch(e){ return false; } }
 async function emoteNotices(){ try{ var r=await sb.rpc('ffc_emote_notices_take'); var a=(r&&r.data)||[]; if(r.error||!a.length) return;
     var nm=a.map(function(x){ return x.name; }), t=nm.length===1?'‘'+nm[0]+'’ 이모티콘이 삭제되었어요':'‘'+nm.slice(0,2).join('’, ‘')+'’'+(nm.length>2?' 외 '+(nm.length-2)+'개':'')+' 이모티콘이 삭제되었어요';
     var b=el('div','enote'); b.appendChild(el('span','',t+'. 만든 사람이 지워서 내 이모티콘에서 사라졌어요.')); var x=el('button','','✕'); x.type='button'; x.onclick=function(){ b.remove(); }; b.appendChild(x); document.body.appendChild(b); setTimeout(function(){ b.remove(); },20000); }catch(e){} }
@@ -285,7 +299,10 @@ function start(){
     var a=el('a','','← Frenchfries777'); a.href='https://frenchfries777.com/'; a.style.color='var(--dim)'; l.appendChild(a);
     root.appendChild(l); return;
   }
-  layout(); sb.rpc('ff_news_ensure').then(function(){ return loadAll(); },function(){ return loadAll(); }); subscribe();
+  layout();
+  var nk='ffc-news:'+me.id, ens=sb.rpc('ff_news_ensure'); ens.then(function(){ try{ localStorage.setItem(nk,'1'); }catch(e){} },function(){});
+  var known=false; try{ known=!!localStorage.getItem(nk); }catch(e){}
+  loadAll(known?null:ens); subscribe();
 }
 function layout(){
   var app=el('div','app'); app.id='app';
@@ -297,8 +314,8 @@ function layout(){
   [].forEach.call(app.querySelectorAll('.tabs button'),function(b){ b.onclick=function(){ tab=b.getAttribute('data-t'); [].forEach.call(app.querySelectorAll('.tabs button'),function(x){x.classList.toggle('on',x===b);}); paintList(); }; });
   paintMain();
 }
-async function loadAll(){
-  await loadFriends(); await loadRooms(); paintList(); startTimers();
+async function loadAll(ensure){
+  var fr=loadFriends(); try{ if(ensure) await ensure; }catch(e){} await loadRooms(); paintList(); await fr; paintList(); startTimers();
   var sp=new URLSearchParams(location.search), q=sp.get('room'), mg=sp.get('msg');
   if(!q&&mg&&/^\d+$/.test(mg)){ var r=await sb.from('ffc_msgs').select('room_id').eq('id',+mg).maybeSingle(); q=r&&r.data&&r.data.room_id; }
   if(q) openRoom(q);
@@ -319,18 +336,23 @@ async function loadFriends(){
   friends=ids.map(function(i){return {id:i,name:names[i]||'알 수 없음'};}).sort(function(a,b){return a.name.localeCompare(b.name,'ko');});
 }
 async function loadRooms(){
-  var r=await sb.from('ffc_members').select('room_id,last_read_at,muted,'+(V3?'ffc_rooms(id,kind,name,last_at,last_text,created_by,notice,bg,dm_key)':'ffc_rooms(id,kind,name,last_at,last_text,created_by,dm_key)')+'').eq('user_id',me.id);
+  var cols=(V3?'id,kind,name,last_at,last_text,created_by,notice,bg,dm_key':'id,kind,name,last_at,last_text,created_by,dm_key'), emb=false;
+  var r=await sb.from('ffc_members').select('room_id,last_read_at,muted,ffc_rooms('+cols+',ffc_members(user_id))').eq('user_id',me.id);
+  if(r.error) r=await sb.from('ffc_members').select('room_id,last_read_at,muted,ffc_rooms('+cols+')').eq('user_id',me.id); else emb=true;
   if(r.error){ rooms=[]; root.dataset.err=r.error.message; return; }
   rooms=((r.data)||[]).filter(function(x){return x.ffc_rooms;}).map(function(x){ var o=x.ffc_rooms; return {id:o.id,kind:o.kind,name:o.name,created_by:o.created_by,notice:o.notice||null,bg:o.bg||null,news:/^news_/.test(o.dm_key||''),muted:!!x.muted,last_at:o.last_at,last_text:o.last_text,read:x.last_read_at,unread:0,members:[]}; });
   if(!rooms.length) return;
   var ids=rooms.map(function(x){return x.id;});
-  var m=await sb.from('ffc_members').select('room_id,user_id').in('room_id',ids);
-  var uids=[]; ((m&&m.data)||[]).forEach(function(x){ var rm=rooms.find(function(y){return y.id===x.room_id;}); if(rm) rm.members.push(x.user_id); if(uids.indexOf(x.user_id)<0) uids.push(x.user_id); });
-  await nameOf(uids); loadAvatars(uids);
-  await Promise.all(rooms.map(async function(rm){
+  var counts=Promise.all(rooms.map(async function(rm){
     var c=await sb.from('ffc_msgs').select('id',{count:'exact',head:true}).eq('room_id',rm.id).neq('user_id',me.id).gt('created_at',rm.read);
     rm.unread=(c&&c.count)||0;
   }));
+  var m;
+  if(emb){ var mem=[]; (r.data||[]).forEach(function(x){ var o=x.ffc_rooms; if(o) (o.ffc_members||[]).forEach(function(y){ mem.push({room_id:o.id,user_id:y.user_id}); }); }); m={data:mem}; }
+  else m=await sb.from('ffc_members').select('room_id,user_id').in('room_id',ids);
+  var uids=[]; ((m&&m.data)||[]).forEach(function(x){ var rm=rooms.find(function(y){return y.id===x.room_id;}); if(rm) rm.members.push(x.user_id); if(uids.indexOf(x.user_id)<0) uids.push(x.user_id); });
+  await nameOf(uids); loadAvatars(uids);
+  await counts;
   rooms.sort(roomCmp);
 }
 function roomCmp(a,b){ if(!!a.news!==!!b.news) return a.news?-1:1; return new Date(b.last_at)-new Date(a.last_at); }
@@ -545,7 +567,6 @@ var GAME_NAMES={tumblecrown:'Tumble Crown'}, GAMES={}, GSITE={};
 })();
 function gname(g){ return g==='hub'?'허브':g==='ff'?'Frenchfries777':(GAMES[g]||g); }
 var COLS='id,user_id,body,created_at';
-async function detectV2(){ try{ var t=await sb.from('ffc_msgs').select('kind,meta').limit(1); V2=!t.error; }catch(e){ V2=false; } if(V2) COLS='id,user_id,body,created_at,kind,meta'; }
 
 /* ---------- 스티커 ---------- */
 var FRY='<g><rect x="40" y="18" width="8" height="44" rx="3" fill="#ffd34d" transform="rotate(-12 44 40)"/><rect x="52" y="12" width="8" height="48" rx="3" fill="#ffc21a"/><rect x="64" y="14" width="8" height="46" rx="3" fill="#ffd34d" transform="rotate(8 68 37)"/><rect x="74" y="20" width="8" height="40" rx="3" fill="#ffc21a" transform="rotate(16 78 40)"/><path d="M28 54 L92 54 L83 112 L37 112 Z" fill="#e5484d"/><path d="M28 54 L92 54 L90 64 L30 64 Z" fill="#c9363b"/></g>';
@@ -651,7 +672,6 @@ function stickerSvg(id){ var s=STK.find(function(x){return x.id===id;}); if(!s) 
 /* ===== 내가 만든 이모티콘: 만들기 · 공유 · 사고팔기 (supabase-emotes-2026-11-17.sql) =====
    새로 만드는 그림은 PNG(최대 128px로 줄여 data:URL로 저장). 예전 32×32 도트 그림(px, 1024글자 · 색 목록 EPAL은 순서를 바꾸면 안 돼요)도 그대로 보여요. */
 var EM=false, EPAL=['','#1c1405','#ffffff','#e5484d','#ff8a3d','#ffd34d','#6fe3a1','#2f9e6b','#6fc3ff','#3b6fe0','#a78bfa','#ff8fb8','#8a5a2b','#f2c9a0','#9a937f','#4a4636'];
-async function detectEm(){ if(!V2) return; try{ var t=await sb.from('ffc_emotes').select('id').limit(1); EM=!t.error; }catch(e){ EM=false; } }
 function okPx(p){ return typeof p==='string'&&p.length===1024&&/^[0-9a-f]+$/.test(p); }
 function imgOk(s){ return typeof s==='string'&&s.length<=40000&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+\/=]+$/.test(s); }
 function emOk(e){ return !!e&&(imgOk(e.img)||okPx(e.px)); }
@@ -1216,7 +1236,6 @@ function paintHead(){ var ch=$('.ch'); if(!ch||!cur) return; var a=$('.ch>.av',c
 /* ===== 2차: 답장 · 반응 · 접속 표시 · 예약 · 공지 · 5분 안 삭제 · 멤버 이름 ===== */
 var V3=false, reacts={}, replyTo=null, online={}, presTimer=null, schedTimer=null;
 var EMO=['👍','😂','🔥','❤️','😮','😢'];
-async function detectV3(){ if(!V2) return; try{ var t=await sb.from('ffc_reacts').select('msg_id').limit(1); V3=!t.error; }catch(e){ V3=false; } }
 function memberLine(rm){ if(rm.news) return '공식 알림'; var o=rm.members.filter(function(i){ return i!==me.id; }).map(function(i){ return names[i]||'?'; });
   if(rm.kind!=='group'){ var u=roomOther(rm), on=u&&online[u]; return on?'🟢 접속 중'+(on.game?' · '+gname(on.game):''):'1:1 대화'; }
   return (o.length?o.slice(0,4).join(', ')+(o.length>4?' 외 '+(o.length-4)+'명':'')+', 나':'나')+' · '+rm.members.length+'명'; }
@@ -1302,7 +1321,6 @@ async function schedModal(text){
 
 
 /* ---------- 📊 투표 (supabase-chat-poll-2026-11-17.sql) ---------- */
-async function detectPoll(){ if(!V2) return; try{ var t=await sb.from('ffc_polls').select('id').limit(1); PL=!t.error; }catch(e){ PL=false; } }
 function pollModal(){
   if(!V2){ toast('아직 준비 중이에요'); return; }
   var md=el('div','modal'), box=el('div','box'); box.appendChild(el('h3','','📊 투표 만들기'));
