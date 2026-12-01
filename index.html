@@ -535,7 +535,14 @@ function groupModal(){
 }
 /* ===== 확장: 스티커, 전적 카드, 자체 AI, Hub Coin 내기, 대진표, 위키 미리보기 ===== */
 var V2=false, PL=false, polls={}, pollVotes={}, pollWant={}, bets={}, wikiPages=null, aiBusy=false;
-var GAMES={stickseum:'Stickseum',crownenvoy:'Crown Envoy',beaconfall:'Beaconfall',tumblecrown:'Tumble Crown',gatecrash:'Gatecrash',dummyparty:'Dummy Party',vowkeep:'Vowkeep',isleport:'Isleport'};
+/* 게임 목록은 한 곳에서 읽어요: ff-lang.js 의 FF_REG (새 게임이 거기에 들어가면 채팅의 링크 보내기·전적 보내기·접속 표시·초대 카드에 자동으로 나와요).
+   FF_REG 를 못 읽을 때만 아래 예비 목록을 써요. GAME_NAMES 는 이름을 FF_REG 와 다르게 보이고 싶을 때만 적어요. */
+var GAME_NAMES={tumblecrown:'Tumble Crown'}, GAMES={}, GSITE={};
+(function(){
+  var R=window.FF_REG, B='https://frenchfries777.com/games/';
+  if(!Array.isArray(R)||!R.length) R=[{id:'stickseum',name:'Stickseum'},{id:'crownenvoy',name:'Crown Envoy'},{id:'beaconfall',name:'Beaconfall'},{id:'isleport',name:'Isleport'},{id:'vowkeep',name:'Vowkeep'},{id:'dummyparty',name:'Dummy Party'},{id:'gatecrash',name:'Gatecrash'},{id:'tumblecrown',name:'Tumblecrown',site:B+'prototypes/tumblecrown/'},{id:'seumarena',name:'SeumArena',site:'https://frenchfries777.com/seumarena/site/'}];
+  R.forEach(function(e){ if(!e||!e.id||e.hub) return; GAMES[e.id]=GAME_NAMES[e.id]||e.name||e.id; GSITE[e.id]=e.site||(B+e.id+'/'); });
+})();
 function gname(g){ return g==='hub'?'허브':g==='ff'?'Frenchfries777':(GAMES[g]||g); }
 var COLS='id,user_id,body,created_at';
 async function detectV2(){ try{ var t=await sb.from('ffc_msgs').select('kind,meta').limit(1); V2=!t.error; }catch(e){ V2=false; } if(V2) COLS='id,user_id,body,created_at,kind,meta'; }
@@ -963,8 +970,8 @@ async function resultModal(){
   md.appendChild(box); md.onclick=function(e){ if(e.target===md) md.remove(); }; document.body.appendChild(md);
 }
 /* 프로그램 목록: 사용 기록(ff_played)을 남기는 프로그램. 새 프로그램이 기록을 남기기 시작하면 여기에 id를 더해요 (게임·교육·도구는 위 GAMES/EDUS/TOOLS에서 자동) */
-var FF_REG=['kitchendefense'];
-function ffRegAll(){ return Object.keys(GAMES).concat(FF_REG, Object.keys(EDUS).map(function(k){ return 'edu_'+k.replace(/[^a-z0-9]/g,'').slice(0,16); }), Object.keys(TOOLS).map(function(k){ return 'tools_'+k.replace(/[^a-z0-9]/g,'').slice(0,16); })); }
+var FF_EXTRA=['kitchendefense'];
+function ffRegAll(){ return Object.keys(GAMES).concat(FF_EXTRA, Object.keys(EDUS).map(function(k){ return 'edu_'+k.replace(/[^a-z0-9]/g,'').slice(0,16); }), Object.keys(TOOLS).map(function(k){ return 'tools_'+k.replace(/[^a-z0-9]/g,'').slice(0,16); })); }
 async function shareFF(all){
   var reg=ffRegAll(), used=0, ach=0;
   all.forEach(function(r){ if(r.game==='railway') return; ach+=r.ach_done||0; if(reg.indexOf(r.game)>=0&&(r.plays||0)>0) used++; });
@@ -982,7 +989,7 @@ async function shareResult(p){
   }
   await sendKind('result','🎮 '+gname(p.game)+' 전적',meta);
 }
-var GCOL={stickseum:['#ff7a45','🥊'],crownenvoy:['#d4a63a','👑'],beaconfall:['#4fb3e8','🔥'],tumblecrown:['#e5566d','🎪'],gatecrash:['#9b6bff','🚪'],dummyparty:['#4cc38a','🎉'],vowkeep:['#8d7bd8','🏰'],isleport:['#2fb8b0','⚓'],hub:['#ffd54a','🏠']};
+var GCOL={stickseum:['#ff7a45','🥊'],crownenvoy:['#d4a63a','👑'],beaconfall:['#4fb3e8','🔥'],tumblecrown:['#e5566d','🎪'],gatecrash:['#9b6bff','🚪'],dummyparty:['#4cc38a','🎉'],vowkeep:['#8d7bd8','🏰'],isleport:['#2fb8b0','⚓'],seumarena:['#3ea6ff','🏟️'],hub:['#ffd54a','🏠']};
 function agoText(t){ var d=Math.floor((Date.now()-new Date(t).getTime())/86400000); if(!t||isNaN(d)) return ''; return d<=0?'오늘 플레이':d===1?'어제 플레이':d<30?d+'일 전 플레이':Math.floor(d/30)+'달 전 플레이'; }
 function timeText(secs){ var m=Math.round(secs/60); return m<60?m+'분':(Math.round(secs/360)/10)+'시간'; }
 function ffCard(d){
@@ -1081,11 +1088,14 @@ function betCard(id){
 var EDUS={balance:'평형 설계실',munjang:'문장 수리공',planetsearch:'행성 탐사',proverb:'속담 탐정',speedcode:'SpeedCode',timeline:'Timeline Battle',make:'문제 직접 만들기'};
 var TOOLS={blocks:'Fry Blocks',code:'Fry Code',docs:'Fry Docs',draw:'Fry Draw',lab:'Fry Lab',score:'Fry Score',sheet:'Fry Sheet',slides:'Fry Slides',video:'Fry Video'};
 function siteName(sec,id){ var t=sec==='games'?GAMES:sec==='educations'?EDUS:TOOLS; return Object.prototype.hasOwnProperty.call(t,id)?t[id]:null; }
-function siteLink(t){ var m=/https:\/\/(?:www\.)?frenchfries777\.com\/(games|educations|tools)\/([a-z0-9]+)\/?(?![\w\/#?&=.-])/i.exec(t||''); if(!m) return null; var sec=m[1].toLowerCase(), id=m[2].toLowerCase(), n=siteName(sec,id); return n?{sec:sec,id:id,name:n,url:'https://frenchfries777.com/'+sec+'/'+id+'/'}:null; }
+function siteLink(t){
+  /* 게임은 FF_REG 의 주소(예: SeumArena 는 /seumarena/site/)도 카드로 알아봐요 */
+  for(var gid in GSITE){ var u=GSITE[gid], k=(t||'').indexOf(u); if(k>=0&&!/[\w\/#?&=.-]/.test(((t||'').charAt(k+u.length))||' ')) return {sec:'games',id:gid,name:GAMES[gid],url:u}; }
+  var m=/https:\/\/(?:www\.)?frenchfries777\.com\/(games|educations|tools)\/([a-z0-9]+)\/?(?![\w\/#?&=.-])/i.exec(t||''); if(!m) return null; var sec=m[1].toLowerCase(), id=m[2].toLowerCase(), n=siteName(sec,id); return n?{sec:sec,id:id,name:n,url:'https://frenchfries777.com/'+sec+'/'+id+'/'}:null; }
 function siteCard(w){ var a=el('a','card wiki inv'); a.href=w.url; a.target='_blank'; a.rel='noopener'; a.appendChild(el('div','ct',w.sec==='games'?'🎮 게임':w.sec==='educations'?'📚 교육':'🛠 도구')); a.appendChild(el('b','',w.name)); a.appendChild(el('span','','눌러서 열기')); return a; }
 function invitePanel(tools){ var old=$('.aip'); if(old){ old.remove(); return; } var p=el('div','aip inv');
   [['games','🎮 게임',GAMES],['educations','📚 교육',EDUS],['tools','🛠 도구',TOOLS]].forEach(function(g){ p.appendChild(el('div','hd',g[1]));
-    Object.keys(g[2]).forEach(function(id){ var b=el('button','',g[2][id]); b.type='button'; b.onclick=async function(){ p.remove(); await sendKind('text','같이 해요! '+g[2][id]+'\nhttps://frenchfries777.com/'+g[0]+'/'+id+'/'); }; p.appendChild(b); }); });
+    Object.keys(g[2]).forEach(function(id){ var b=el('button','',g[2][id]); b.type='button'; b.onclick=async function(){ p.remove(); await sendKind('text','같이 해요! '+g[2][id]+'\n'+(g[0]==='games'&&GSITE[id]?GSITE[id]:'https://frenchfries777.com/'+g[0]+'/'+id+'/')); }; p.appendChild(b); }); });
   tools.appendChild(p); }
 
 /* ---------- 🚩 메시지 신고 ---------- */
