@@ -938,12 +938,12 @@ async function sendKind(kind,body,meta){
 
 /* ---------- 메시지 그리기 ---------- */
 function linkify(text,box){
-  var re=/https?:\/\/[^\s<>"']+/g, i=0, m; while((m=re.exec(text))){ if(m.index>i) box.appendChild(document.createTextNode(text.slice(i,m.index))); var a=el('a','',m[0]); a.href=m[0]; a.target='_blank'; a.rel='noopener'; box.appendChild(a); i=m.index+m[0].length; }
+  var re=/https?:\/\/[^\s<>"']+/gi, i=0, m; while((m=re.exec(text))){ if(m.index>i) box.appendChild(document.createTextNode(text.slice(i,m.index))); var a=el('a','',m[0]); a.href=m[0]; a.target='_blank'; a.rel='noopener'; box.appendChild(a); i=m.index+m[0].length; }
   if(i<text.length) box.appendChild(document.createTextNode(text.slice(i)));
 }
 function renderBody(m){
   var k=V2&&m.kind||'text', meta=m.meta||{};
-  if(k==='sticker'){ var s=meta&&(meta.img||meta.px)?pxSticker(meta):stickerSvg(meta&&meta.s); if(s){ if(meta.t){ var w2=el('div','stkt'); w2.appendChild(s); w2.appendChild(el('div','b stkx',String(meta.t).slice(0,1000))); return w2; } return s; } }
+  if(k==='sticker'){ var s=meta&&(meta.img||meta.px)?pxSticker(meta):stickerSvg(meta&&meta.s); if(s){ if(meta.t){ var w2=el('div','stkt'); w2.appendChild(s); (function(){ var cx=el('div','b stkx'); linkify(String(meta.t).slice(0,1000),cx); w2.appendChild(cx); })(); return w2; } return s; } }
   if(k==='image') return imageBox(meta);
   if(k==='result') return resultCard(meta);
   if(k==='bet') return betCard(meta.bet);
