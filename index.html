@@ -972,8 +972,11 @@ function renderBody(m){
   var b=el('div','b'+(k==='ai'?' ai':''));
   if(k==='ai'){ var h=el('div','aih'); h.textContent='🤖 '+aiName(meta.model)+(meta.by?' · '+(names[meta.by]||'')+'님이 불렀어요':''); b.appendChild(h); }
   var tx=el('div','tx'); linkify(m.body,tx); b.appendChild(tx);
-  var sl=siteLink(m.body); if(sl){ var wr=el('div','col2'); wr.appendChild(b); wr.appendChild(siteCard(sl)); return wr; }
-  var w=wikiLink(m.body); if(w){ var wrap=el('div','col2'); wrap.appendChild(b); wrap.appendChild(wikiCard(w)); return wrap; }
+  /* 글에 사진이 붙은 메시지(업데이트 소식 등): 글 아래에 사진을 보여줘요 */
+  var ig=null; if(k==='text'&&meta&&meta.u&&meta.u.length){ ig=imageBox(meta); if(!ig.childNodes.length) ig=null; }
+  var sl=siteLink(m.body); if(sl){ var wr=el('div','col2'); wr.appendChild(b); wr.appendChild(siteCard(sl)); if(ig) wr.appendChild(ig); return wr; }
+  var w=wikiLink(m.body); if(w){ var wrap=el('div','col2'); wrap.appendChild(b); wrap.appendChild(wikiCard(w)); if(ig) wrap.appendChild(ig); return wrap; }
+  if(ig){ var wi=el('div','col2 wimgs'); if(!(m.body&&/^\(사진( \d+장)?\)$/.test(m.body))) wi.appendChild(b); wi.appendChild(ig); return wi; }
   return b;
 }
 
