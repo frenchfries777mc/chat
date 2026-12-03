@@ -131,6 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stkp{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px;width:min(420px,calc(100vw - 32px));max-height:min(340px,52vh);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .bar .stkb{border:0;background:none;padding:2px;border-radius:10px;padding:2px}.stkb:hover{background:rgba(217,180,95,.12)}.stkb svg{width:100%;height:auto;max-width:56px}
 .aip{display:flex;flex-direction:column;padding:6px;min-width:190px}.aip.inv{max-height:min(360px,55vh);overflow-y:auto;min-width:230px}.aip .hd{font-size:11px;font-weight:800;color:var(--dim);padding:8px 12px 2px}
+.aip .rmf{display:flex;gap:6px;padding:6px 8px}.aip .rmf input{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}.aip .rmf button{padding:8px 12px;background:rgba(217,180,95,.18)}.aip .rme{color:#e5484d;font-size:12px;padding:0 12px}
 .aip button{color:var(--text);text-align:left;padding:9px 12px;border:0;border-radius:8px;background:none;font-weight:700}.aip button:hover{background:rgba(217,180,95,.12)}
 .hint{color:var(--dim);font-size:12px;line-height:1.6;padding:4px 6px}
 .m .col.wide{max-width:min(86%,560px)}
@@ -974,6 +975,7 @@ function renderBody(m){
   var tx=el('div','tx'); linkify(m.body,tx); b.appendChild(tx);
   /* 글에 사진이 붙은 메시지(업데이트 소식 등): 글 아래에 사진을 보여줘요 */
   var ig=null; if(k==='text'&&meta&&meta.u&&meta.u.length){ ig=imageBox(meta); if(!ig.childNodes.length) ig=null; }
+  var rl=roomLink(m.body); if(rl){ var wq=el('div','col2'); wq.appendChild(b); wq.appendChild(roomCard(rl)); if(ig) wq.appendChild(ig); return wq; }
   var sl=siteLink(m.body); if(sl){ var wr=el('div','col2'); wr.appendChild(b); wr.appendChild(siteCard(sl)); if(ig) wr.appendChild(ig); return wr; }
   var w=wikiLink(m.body); if(w){ var wrap=el('div','col2'); wrap.appendChild(b); wrap.appendChild(wikiCard(w)); if(ig) wrap.appendChild(ig); return wrap; }
   if(ig){ var wi=el('div','col2 wimgs'); if(!(m.body&&/^\(사진( \d+장)?\)$/.test(m.body))) wi.appendChild(b); wi.appendChild(ig); return wi; }
@@ -1116,10 +1118,33 @@ function siteLink(t){
   for(var gid in GSITE){ var u=GSITE[gid], k=(t||'').indexOf(u); if(k>=0&&!/[\w\/#?&=.-]/.test(((t||'').charAt(k+u.length))||' ')) return {sec:'games',id:gid,name:GAMES[gid],url:u}; }
   var m=/https:\/\/(?:www\.)?frenchfries777\.com\/(games|educations|tools)\/([a-z0-9]+)\/?(?![\w\/#?&=.-])/i.exec(t||''); if(!m) return null; var sec=m[1].toLowerCase(), id=m[2].toLowerCase(), n=siteName(sec,id); return n?{sec:sec,id:id,name:n,url:'https://frenchfries777.com/'+sec+'/'+id+'/'}:null; }
 function siteCard(w){ var a=el('a','card wiki inv'); a.href=w.url; a.target='_blank'; a.rel='noopener'; a.appendChild(el('div','ct',w.sec==='games'?'🎮 게임':w.sec==='educations'?'📚 교육':'🛠 도구')); a.appendChild(el('b','',w.name)); a.appendChild(el('span','','눌러서 열기')); return a; }
-function invitePanel(tools){ var old=$('.aip'); if(old){ old.remove(); return; } var p=el('div','aip inv');
+/* ---------- 🚪 방으로 초대: 게임의 방 코드(또는 방 링크)를 넣으면, 받은 사람이 눌러서 바로 그 방에 들어가요 ---------- */
+var RB='https://frenchfries777.com/';
+var ROOMS={
+  beaconfall:{n:'Beaconfall', u:RB+'games/beaconfall/BEACONFALL-latest.html', re:/^[A-Za-z0-9_-]{3,24}$/, up:false, hint:'방 주소 (영문·숫자 3~24자)'},
+  vowkeep:{n:'Vowkeep', u:RB+'games/vowkeep/play/', re:/^[A-Z2-9]{6}$/, up:true, via:true, hint:'방 코드 6자리'},
+  dummyparty:{n:'Dummy Party', u:RB+'games/dummyparty/play/', re:/^[A-Z2-9]{5}$/, up:true, via:true, hint:'비공개방 코드 5자리'},
+  crownenvoy:{n:'Crown Envoy', u:RB+'games/crownenvoy/CrownEnvoy-latest.html', re:/^[A-Z2-9]{5}$/, up:true, hint:'방 코드 5자리'},
+  gatecrash:{n:'Gatecrash', u:RB+'games/gatecrash/play/', re:/^[A-Z2-9]{5}$/, up:true, hint:'방 코드 5자리'},
+  boxtown:{n:'Boxtown', u:RB+'prototypes/boxtown/', re:/^[A-Z2-9]{6}$/, up:true, hint:'방 코드 6자리'}
+};
+function roomUrl(id,code){ var r=ROOMS[id]; return r.u+'?join='+encodeURIComponent(code)+(r.via?'&via=chat':''); }
+/* 넣은 글에서 방 코드를 뽑아요: 방 링크(?join=코드, ?room=코드)를 붙여 넣어도 되고 코드만 넣어도 돼요 */
+function roomCodeOf(id,txt){ var r=ROOMS[id], t=String(txt||'').trim(), m=/[?&](?:join|room)=([A-Za-z0-9_-]+)/i.exec(t); if(m) t=m[1]; t=t.replace(/\s+/g,''); if(r.up) t=t.toUpperCase().replace(/[^A-Z0-9]/g,''); return r.re.test(t)?t:null; }
+function roomLink(t){ t=t||''; for(var id in ROOMS){ var r=ROOMS[id], k=t.indexOf(r.u+'?join='); if(k<0) continue; var m=/^\?join=([A-Za-z0-9_-]+)(?:&via=chat)?(?![\w&=%-])/.exec(t.slice(k+r.u.length)); if(m&&r.re.test(m[1])) return {id:id,name:r.n,code:m[1],url:roomUrl(id,m[1])}; } return null; }
+function roomCard(w){ var a=el('a','card wiki inv'); a.href=w.url; a.target='_blank'; a.rel='noopener'; a.appendChild(el('div','ct','🚪 방 초대')); a.appendChild(el('b','',w.name+' · 방 '+w.code)); a.appendChild(el('span','','눌러서 이 방으로 들어가기')); return a; }
+function roomForm(p,id){ var r=ROOMS[id]; p.innerHTML=''; p.appendChild(el('div','hd','🚪 '+r.n+' 방으로 초대'));
+  var f=el('div','rmf'); var inp=el('input'); inp.type='text'; inp.id='rmIn'; inp.placeholder=r.hint+' 또는 방 링크'; inp.autocomplete='off'; inp.setAttribute('autocapitalize','off'); inp.maxLength=200;
+  var go=el('button','',''); go.type='button'; go.textContent='보내기'; var er=el('div','rme','');
+  async function send(){ var c=roomCodeOf(id,inp.value); if(!c){ er.textContent='방 코드를 확인해 주세요 ('+r.hint+')'; return; } p.remove(); await sendKind('text','같이 해요! '+r.n+' · 방 '+c+'\n'+roomUrl(id,c)); }
+  go.onclick=function(e){ e.stopPropagation(); send(); }; inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } };
+  f.appendChild(inp); f.appendChild(go); p.appendChild(f); p.appendChild(er); var bk=el('button','','← 목록'); bk.type='button'; bk.onclick=function(e){ e.stopPropagation(); fillInvite(p); }; p.appendChild(bk); setTimeout(function(){ try{ inp.focus(); }catch(e){} },30); }
+function invitePanel(tools){ var old=$('.aip'); if(old){ old.remove(); return; } var p=el('div','aip inv'); fillInvite(p); tools.appendChild(p); }
+function fillInvite(p){ p.innerHTML='';
   [['games','🎮 게임',GAMES],['educations','📚 교육',EDUS],['tools','🛠 도구',TOOLS]].forEach(function(g){ p.appendChild(el('div','hd',g[1]));
     Object.keys(g[2]).forEach(function(id){ var b=el('button','',g[2][id]); b.type='button'; b.onclick=async function(){ p.remove(); await sendKind('text','같이 해요! '+g[2][id]+'\n'+(g[0]==='games'&&GSITE[id]?GSITE[id]:'https://frenchfries777.com/'+g[0]+'/'+id+'/')); }; p.appendChild(b); }); });
-  tools.appendChild(p); }
+  p.appendChild(el('div','hd','🚪 방으로 초대 (코드나 링크 넣기)'));
+  Object.keys(ROOMS).forEach(function(id){ var b=el('button','',ROOMS[id].n); b.type='button'; b.onclick=function(e){ e.stopPropagation(); roomForm(p,id); }; p.appendChild(b); }); }
 
 /* ---------- 🚩 메시지 신고 ---------- */
 function reportModal(m){
