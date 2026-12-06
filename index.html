@@ -337,10 +337,12 @@ async function loadFriends(){
   friends=ids.map(function(i){return {id:i,name:names[i]||'알 수 없음'};}).sort(function(a,b){return a.name.localeCompare(b.name,'ko');});
 }
 async function loadRooms(){
+  try{ await sb.auth.getSession(); }catch(e){}   // 다른 사이트에 다녀온 사이 로그인 토큰이 만료됐으면 먼저 새로 받아요
   var cols=(V3?'id,kind,name,last_at,last_text,created_by,notice,bg,dm_key':'id,kind,name,last_at,last_text,created_by,dm_key'), emb=false;
   var r=await sb.from('ffc_members').select('room_id,last_read_at,muted,ffc_rooms('+cols+',ffc_members(user_id))').eq('user_id',me.id);
   if(r.error) r=await sb.from('ffc_members').select('room_id,last_read_at,muted,ffc_rooms('+cols+')').eq('user_id',me.id); else emb=true;
-  if(r.error){ rooms=[]; root.dataset.err=r.error.message; return; }
+  if(r.error){ root.dataset.err=r.error.message; roomsAt=0; return; }   // 실패하면 보이던 방 목록은 그대로 두고 다음 틱에 바로 다시 불러와요
+  if(!(r.data||[]).length&&rooms.length){ roomsAt=0; return; }   // 돌아온 직후 빈 결과가 오면 지우지 않고 다시 불러와요
   rooms=((r.data)||[]).filter(function(x){return x.ffc_rooms;}).map(function(x){ var o=x.ffc_rooms; return {id:o.id,kind:o.kind,name:o.name,created_by:o.created_by,notice:o.notice||null,bg:o.bg||null,news:/^news_/.test(o.dm_key||''),muted:!!x.muted,last_at:o.last_at,last_text:o.last_text,read:x.last_read_at,unread:0,members:[]}; });
   if(!rooms.length) return;
   var ids=rooms.map(function(x){return x.id;});
@@ -1427,6 +1429,7 @@ var tick=0; setInterval(function(){ tick++; if(document.visibilityState!=='hidde
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ syncNow(true); markRead(); } });
 window.ffChatViewing=function(actor){ return !!(cur&&document.visibilityState==='visible'&&cur.members&&cur.members.indexOf(actor)>=0); };
 window.addEventListener('online',function(){ syncNow(true); });
+window.addEventListener('pageshow',function(e){ if(e.persisted){ roomsAt=0; syncNow(true); } });   // 뒤로가기로 돌아온 경우(저장돼 있던 화면)에도 다시 불러와요
 window.addEventListener('focus',function(){ syncNow(false); markRead(); });
 
 /* ===== 앱 설치: 이 채팅만 따로 설치돼요 (설치한 앱도 사이트를 그대로 열어서 업데이트가 같이 따라와요) ===== */
