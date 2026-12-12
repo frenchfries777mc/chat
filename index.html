@@ -140,6 +140,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .m.me .b.ai{color:var(--text)}
 .aih{font-size:12px;font-weight:700;color:#9fb4ff;margin-bottom:4px}
 .tx{white-space:pre-wrap}
+.lnk .lnkb{display:flex;flex-direction:column;gap:8px;padding:4px 2px 8px}.lnk input{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px ui-monospace,monospace}
+.lnk .lnkr{display:flex;gap:6px;flex-wrap:wrap}.lnk button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-weight:700}.lnk button.ok{background:rgba(217,180,95,.2)}.lnk button.del{color:#e5484d}.lnk .hint{font-size:12px;color:var(--dim)}
+.row b .pin{font-size:11px;margin-left:4px}.empty.lerr{display:flex;flex-direction:column;align-items:center;gap:10px}.empty.lerr .new{width:auto}
+.top a.inst.sec{text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.tx.fold{max-height:22.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.foldb{display:block;margin-top:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.12);color:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.aisrc{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:12px}.aisrc a{color:#9fb4ff}
+.trx{margin-top:8px;padding-top:6px;border-top:1px dashed rgba(127,127,127,.45)}.trh{font-size:11px;font-weight:800;opacity:.75;margin-bottom:2px}.tre{font-size:12px;color:#e5484d}
+.b.voice{display:flex;align-items:center;gap:8px;padding:6px 10px}.b.voice audio{height:36px;max-width:230px}.b.voice .vd{font-size:12px;opacity:.8;white-space:nowrap}
+.recbar{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:13px;font-weight:700}.recbar .sp{flex:1}.recbar .rtm{font-variant-numeric:tabular-nums;color:var(--dim)}.recbar button{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-weight:700}.recbar button.ok{background:rgba(217,180,95,.2)}
+.rdot{width:10px;height:10px;border-radius:50%;background:#e5484d;animation:rblink 1s infinite}@keyframes rblink{50%{opacity:.25}}
+.tb.on{background:rgba(229,72,77,.25)}
 .stk{display:flex;flex-direction:column;align-items:center;gap:2px}
 .stk span{font-size:12px;color:var(--dim);font-weight:700}
 .stk svg{overflow:visible;max-width:100%}
@@ -274,7 +286,7 @@ function toast(s){ var t=el('div','toast',s); document.body.appendChild(t); setT
 
 async function boot(){
   if(!window.FFAuth){ return setTimeout(boot,200); }
-  await FFAuth.ready; sb=FFAuth.client(); me=FFAuth.user(); if(flagsLoad()) detectAll(); else await detectAll();
+  await FFAuth.ready; sb=FFAuth.client(); me=FFAuth.user(); if(flagsLoad()) detectAll(); else await detectAll(); voiceCheck();
   FFAuth.onChange(function(){ var u=FFAuth.user(); if((u&&u.id)!==(me&&me.id)){ me=u; start(); } });
   start(); if(me&&EM) emoteNotices();
 }
@@ -285,6 +297,9 @@ async function detectAll(){
   V2=r[0]; V3=V2&&r[1]; EM=V2&&r[2]; PL=V2&&r[3]; if(V2) COLS='id,user_id,body,created_at,kind,meta';
   try{ localStorage.setItem('ffc-flags',JSON.stringify([V2,V3,EM,PL])); }catch(e){}
 }
+/* 음성 메시지·초대 링크용 DB(2026-12-12 SQL)가 들어갔는지: 들어간 뒤에만 🎤 버튼을 보여줘요 */
+var VO=false; try{ VO=localStorage.getItem('ffc-vo')==='1'; }catch(e){}
+function voiceCheck(){ if(!sb) return; sb.from('ffc_links').select('room_id').limit(1).then(function(x){ var v=!x.error; try{ localStorage.setItem('ffc-vo',v?'1':'0'); }catch(e){} if(v!==VO){ VO=v; if(cur&&typeof paintMain==='function'){ paintMain(); paintMsgs(true); } } },function(){}); }
 /* 지난번 확인 결과가 있으면 그대로 먼저 써요 (확인은 뒤에서 다시 해서 바뀌었으면 고쳐요). 첫 방문에만 확인이 끝나길 기다려요 */
 function flagsLoad(){ try{ var f=JSON.parse(localStorage.getItem('ffc-flags')||'null'); if(!Array.isArray(f)||f.length!==4) return false; V2=!!f[0]; V3=!!f[1]; EM=!!f[2]; PL=!!f[3]; if(V2) COLS='id,user_id,body,created_at,kind,meta'; return true; }catch(e){ return false; } }
 async function emoteNotices(){ try{ var r=await sb.rpc('ffc_emote_notices_take'); var a=(r&&r.data)||[]; if(r.error||!a.length) return;
@@ -307,7 +322,7 @@ function start(){
 }
 function layout(){
   var app=el('div','app'); app.id='app';
-  app.innerHTML='<div class="side"><div class="top"><a class="home" href="https://frenchfries777.com/"><span class="fry">🍟</span><span>CHAT</span></a><span class="sp"></span><button type="button" class="inst" id="pushBtn" hidden>🔕 알림 꺼짐</button><button type="button" class="inst" id="instBtn" hidden>⬇ 앱 설치</button></div><div class="acct"><span data-ff-account data-ff-nohub></span></div>'+
+  app.innerHTML='<div class="side"><div class="top"><a class="home" href="https://frenchfries777.com/"><span class="fry">🍟</span><span>CHAT</span></a><span class="sp"></span><a class="inst sec" href="security/" title="2단계 인증 (로그인 보호)">🔐 보안</a><button type="button" class="inst" id="pushBtn" hidden>🔕 알림 꺼짐</button><button type="button" class="inst" id="instBtn" hidden>⬇ 앱 설치</button></div><div class="acct"><span data-ff-account data-ff-nohub></span></div>'+
    '<div class="tabs"><button data-t="chats" class="on">채팅</button><button data-t="friends">친구</button></div>'+
    '<div class="list" id="list"></div></div>'+
    '<div class="main" id="main"></div>';
@@ -317,7 +332,8 @@ function layout(){
 }
 async function loadAll(ensure){
   var fr=loadFriends(); try{ if(ensure) await ensure; }catch(e){} await loadRooms(); paintList(); await fr; paintList(); startTimers();
-  var sp=new URLSearchParams(location.search), q=sp.get('room'), mg=sp.get('msg');
+  var sp=new URLSearchParams(location.search), q=sp.get('room'), mg=sp.get('msg'), jn=sp.get('join');
+  if(jn){ try{ history.replaceState(null,'',location.pathname); }catch(e){} joinFlow(jn); }
   if(!q&&mg&&/^\d+$/.test(mg)){ var r=await sb.from('ffc_msgs').select('room_id').eq('id',+mg).maybeSingle(); q=r&&r.data&&r.data.room_id; }
   if(q) openRoom(q);
   if(sp.has('msg')||sp.has('room')) try{ history.replaceState(null,'',location.pathname); }catch(e){}
@@ -339,11 +355,15 @@ async function loadFriends(){
 async function loadRooms(){
   try{ await sb.auth.getSession(); }catch(e){}   // 다른 사이트에 다녀온 사이 로그인 토큰이 만료됐으면 먼저 새로 받아요
   var cols=(V3?'id,kind,name,last_at,last_text,created_by,notice,bg,dm_key':'id,kind,name,last_at,last_text,created_by,dm_key'), emb=false;
-  var r=await sb.from('ffc_members').select('room_id,last_read_at,muted,ffc_rooms('+cols+',ffc_members(user_id))').eq('user_id',me.id);
-  if(r.error) r=await sb.from('ffc_members').select('room_id,last_read_at,muted,ffc_rooms('+cols+')').eq('user_id',me.id); else emb=true;
-  if(r.error){ root.dataset.err=r.error.message; roomsAt=0; return; }   // 실패하면 보이던 방 목록은 그대로 두고 다음 틱에 바로 다시 불러와요
-  if(!(r.data||[]).length&&rooms.length){ roomsAt=0; return; }   // 돌아온 직후 빈 결과가 오면 지우지 않고 다시 불러와요
-  rooms=((r.data)||[]).filter(function(x){return x.ffc_rooms;}).map(function(x){ var o=x.ffc_rooms; return {id:o.id,kind:o.kind,name:o.name,created_by:o.created_by,notice:o.notice||null,bg:o.bg||null,news:/^news_/.test(o.dm_key||''),muted:!!x.muted,last_at:o.last_at,last_text:o.last_text,read:x.last_read_at,unread:0,members:[]}; });
+  var mc='room_id,last_read_at,muted'+(PIN?',pinned_at':'');
+  var r=await sb.from('ffc_members').select(mc+',ffc_rooms('+cols+',ffc_members(user_id))').eq('user_id',me.id);
+  if(r.error&&PIN&&/pinned_at/.test(r.error.message||'')){ PIN=false; mc='room_id,last_read_at,muted'; r=await sb.from('ffc_members').select(mc+',ffc_rooms('+cols+',ffc_members(user_id))').eq('user_id',me.id); }   // 고정 칸이 아직 없는 DB
+  if(r.error) r=await sb.from('ffc_members').select(mc+',ffc_rooms('+cols+')').eq('user_id',me.id); else emb=true;
+  if(r.error){ root.dataset.err=r.error.message; roomsAt=0; roomsFail(); return; }   // 실패하면 보이던 방 목록은 그대로 두고 다음 틱에 바로 다시 불러와요
+  /* 업데이트 소식 방은 누구에게나 있어서, 빈 결과는 거의 늘 '아직 못 불러옴'이에요. 보이던 목록은 지우지 않고, 처음이면 두 번까지 다시 불러와 봐요 */
+  if(!(r.data||[]).length&&(rooms.length||emptyTry<2)){ emptyTry++; roomsAt=0; roomsFail(); return; }
+  roomsOk=true; roomsErr=0; emptyTry=0;
+  rooms=((r.data)||[]).filter(function(x){return x.ffc_rooms;}).map(function(x){ var o=x.ffc_rooms; return {id:o.id,kind:o.kind,name:o.name,created_by:o.created_by,notice:o.notice||null,bg:o.bg||null,news:/^news_/.test(o.dm_key||''),muted:!!x.muted,pinned:x.pinned_at||null,last_at:o.last_at,last_text:o.last_text,read:x.last_read_at,unread:0,members:[]}; });
   if(!rooms.length) return;
   var ids=rooms.map(function(x){return x.id;});
   var counts=Promise.all(rooms.map(async function(rm){
@@ -358,7 +378,15 @@ async function loadRooms(){
   await counts;
   rooms.sort(roomCmp);
 }
-function roomCmp(a,b){ if(!!a.news!==!!b.news) return a.news?-1:1; return new Date(b.last_at)-new Date(a.last_at); }
+/* 순서: 업데이트 소식은 언제나 맨 위, 그다음 고정한 방(먼저 고정한 방이 위), 그다음 최근 대화 순 */
+function roomCmp(a,b){ if(!!a.news!==!!b.news) return a.news?-1:1; if(!!a.pinned!==!!b.pinned) return a.pinned?-1:1; if(a.pinned&&b.pinned&&a.pinned!==b.pinned) return new Date(a.pinned)-new Date(b.pinned); return new Date(b.last_at)-new Date(a.last_at); }
+/* 방 목록을 못 불러왔을 때: 보이던 목록이 없으면 빈 화면 대신 알림과 '다시 불러오기'를 보여줘요 */
+var roomsOk=false, roomsErr=0, emptyTry=0, PIN=true;
+function roomsFail(){ roomsErr++; if(!rooms.length) paintList(); }
+async function retryRooms(btn){ if(btn){ btn.disabled=true; btn.textContent='불러오는 중…'; } emptyTry=0; try{ await sb.auth.refreshSession(); }catch(e){} roomsAt=Date.now(); await loadRooms(); paintList(); if(!rooms.length&&roomsErr) toast('아직 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요'); }
+async function togglePin(rm){ if(!rm||rm.news) return; if(!PIN){ toast('아직 준비 중이에요'); return; } var nv=rm.pinned?null:new Date().toISOString();
+  var r=await sb.from('ffc_members').update({pinned_at:nv}).eq('room_id',rm.id).eq('user_id',me.id); if(r.error){ toast('바꾸지 못했어요'); return; }
+  rooms.forEach(function(x){ if(x.id===rm.id) x.pinned=nv; }); if(cur&&cur.id===rm.id) cur.pinned=nv; rooms.sort(roomCmp); paintList(); toast(nv?'위에 고정했어요':'고정을 풀었어요'); }
 function roomTitle(rm){
   if(rm.news) return '업데이트 소식';
   if(rm.kind==='group') return (rm.name||'그룹 채팅');
@@ -381,12 +409,13 @@ function paintList(){
     }); return;
   }
   var nb=el('button','new','＋ 그룹 채팅 만들기'); nb.onclick=groupModal; list.appendChild(nb);
+  if(!rooms.length&&(roomsErr||!roomsOk)){ var ew=el('div','empty lerr'); ew.appendChild(el('div','',roomsErr?'대화 목록을 불러오지 못했어요.\n인터넷 연결을 확인하고 다시 불러와 주세요.':'대화 목록을 불러오는 중이에요…')); if(roomsErr){ var rb=el('button','new','↻ 다시 불러오기'); rb.type='button'; rb.onclick=function(){ retryRooms(rb); }; ew.appendChild(rb); } list.appendChild(ew); return; }
   if(!rooms.length){ list.appendChild(el('div','empty','대화가 없어요.\n친구 탭에서 친구를 눌러 시작해 보세요.')); return; }
   rooms.forEach(function(rm){
     var t=roomTitle(rm), b=el('button','row'+(cur&&cur.id===rm.id?' on':''));
     b.innerHTML='<span class="av"></span><span class="rm"><b></b><span></span></span><span class="meta"><span class="tt"></span></span>';
     $('.av',b).replaceWith(roomAv(rm));
-    $('b',b).textContent=t; $('.rm>span',b).textContent=rm.last_text||(rm.news?'새 소식이 여기로 와요':'대화를 시작해 보세요');
+    $('b',b).textContent=t; if(rm.pinned&&!rm.news){ var pi=el('span','pin','📍'); pi.title='위에 고정한 방'; $('b',b).appendChild(pi); } $('.rm>span',b).textContent=rm.last_text||(rm.news?'새 소식이 여기로 와요':'대화를 시작해 보세요');
     $('.tt',b).textContent=rm.last_text?shortTime(rm.last_at):'';
     if(rm.unread){ var u=el('span','bd',rm.unread>99?'99+':rm.unread); $('.meta',b).appendChild(u); }
     b.onclick=function(){ openRoom(rm.id); }; list.appendChild(b);
@@ -427,7 +456,8 @@ function paintMain(){
     var nb2=el('button','','📌 공지 '+(cur.notice?'바꾸기':'올리기')); nb2.onclick=function(){ mn.remove(); noticeModal(); };
     var sb2=el('button','','⏰ 예약 메시지'); sb2.onclick=function(){ mn.remove(); schedModal(''); };
     var bb=el('button','','🖼 방 배경'); bb.onclick=function(){ mn.remove(); bgModal(); };
-    if(cur.news){ var mu=el('button','',cur.muted?'🔔 알림 켜기':'🔕 알림 끄기'); mu.onclick=async function(ev){ ev.stopPropagation(); var nv=!cur.muted; var rr=await sb.from('ffc_members').update({muted:nv}).eq('room_id',cur.id).eq('user_id',me.id); if(rr.error){ toast('바꾸지 못했어요'); return; } cur.muted=nv; mn.remove(); toast(nv?'알림을 껐어요':'알림을 켰어요'); }; mn.appendChild(mu); mn.appendChild(cl); ch.appendChild(mn); } else { mn.appendChild(mb); if(V3){ if(canManage(cur)){ mn.appendChild(nb2); mn.appendChild(bb); } mn.appendChild(sb2); } mn.appendChild(cl); mn.appendChild(del); ch.appendChild(mn); }
+    var pb=el('button','',cur.pinned?'📍 고정 풀기':'📍 위에 고정'); pb.onclick=function(){ mn.remove(); togglePin(rooms.find(function(x){ return x.id===cur.id; })||cur); };
+    if(cur.news){ var mu=el('button','',cur.muted?'🔔 알림 켜기':'🔕 알림 끄기'); mu.onclick=async function(ev){ ev.stopPropagation(); var nv=!cur.muted; var rr=await sb.from('ffc_members').update({muted:nv}).eq('room_id',cur.id).eq('user_id',me.id); if(rr.error){ toast('바꾸지 못했어요'); return; } cur.muted=nv; mn.remove(); toast(nv?'알림을 껐어요':'알림을 켰어요'); }; mn.appendChild(mu); mn.appendChild(cl); ch.appendChild(mn); } else { mn.appendChild(mb); if(PIN) mn.appendChild(pb); if(V3){ if(canManage(cur)){ mn.appendChild(nb2); mn.appendChild(bb); } mn.appendChild(sb2); } mn.appendChild(cl); mn.appendChild(del); ch.appendChild(mn); }
     setTimeout(function(){ document.addEventListener('click',function h(ev){ if(!mn.contains(ev.target)){ mn.remove(); document.removeEventListener('click',h); } }); },0); };
   var hav=roomAv(cur); t.style.cursor='pointer'; t.onclick=membersModal; ch.appendChild(back); ch.appendChild(hav); ch.appendChild(t); ch.appendChild(more); main.appendChild(ch);
   var box=el('div','msgs'); box.id='msgs'; main.appendChild(box); paintBg(); setTimeout(paintNotice,0);
@@ -454,11 +484,12 @@ function paintMain(){
   var fi=el('input'); fi.type='file'; fi.accept='image/*'; fi.multiple=true; fi.hidden=true; fi.onchange=function(){ addPend(fi.files); fi.value=''; }; tools.appendChild(fi);
   tb('📷','사진 (붙여넣기·끌어다 놓기도 돼요)',function(){ fi.click(); });
   tb('😊','스티커',function(b){ stickerPanel(tools); });
+  if(VO) tb('🎤','음성 메시지 (최대 1분)',function(b){ recToggle(b); });
   tb('⏰','예약 메시지',function(){ schedModal(ta.value.trim()); });
   tb('🎮','전적 공유',resultModal);
   tb('🔗','게임·교육·도구 보내기',function(){ invitePanel(tools); });
   if(PL) tb('📊','투표',pollModal);
-  tb('🤖','AI 부르기',function(){ var old=$('.aip'); if(old){ old.remove(); return; } var p=el('div','aip'); Object.keys(AIS).forEach(function(k){ var x=el('button','',(k==='premus'?'🧠 ':k==='lectus'?'💡 ':'⚡ ')+'@'+AIS[k].n); x.onclick=function(){ p.remove(); ta.value='@'+AIS[k].n+' '+ta.value.replace(AIRE,''); ta.focus(); ta.oninput(); }; p.appendChild(x); }); p.appendChild(el('div','hint','AI는 내 기기에서 돌아가요. 처음 한 번은 모델을 받아요.')); tools.appendChild(p); });
+  tb('🤖','Taloric 부르기',function(){ ta.value='@Taloric '+ta.value.replace(AIRE,''); ta.focus(); ta.oninput(); });
   if(others().length) tb('🎲','Hub Coin 내기',betModal);
   if(!V2) [].forEach.call(tools.querySelectorAll('.tb'),function(b){ b.classList.add('off'); b.title='준비 중'; b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); toast('아직 준비 중이에요'); }; });
   document.addEventListener('click',function(e){ [].forEach.call(document.querySelectorAll('.stkp,.aip'),function(p){ if(!p.contains(e.target)) p.remove(); }); });
@@ -477,8 +508,8 @@ function paintMsgs(bottom){
   msgs.forEach(function(m,i){
     var dk=dayKey(m.created_at); if(dk!==lastDay){ box.appendChild(el('div','day',dayLabel(m.created_at))); lastDay=dk; lastU=null; }
     var mine=m.user_id===me.id, first=lastU!==m.user_id, nx=msgs[i+1], last=!(nx&&nx.user_id===m.user_id&&dayKey(nx.created_at)===dk&&hm(nx.created_at)===hm(m.created_at));
-    var cacheable=['text','ai','sticker','image','del',undefined,null,''].indexOf(m.kind)>=0&&m.id, sig='';
-    if(cacheable){ sig=[mine,first,last,cur.kind,avVer,names[m.user_id]||'',m.kind,m.body,JSON.stringify(m.meta||null),JSON.stringify(reacts[m.id]||null),hm(m.created_at),unreadN(m)].join('\u0001'); var cc=rowCache[m.id]; if(cc&&cc.sig===sig){ box.appendChild(cc.node); lastU=m.user_id; return; } }
+    var cacheable=['text','ai','sticker','image','voice','del',undefined,null,''].indexOf(m.kind)>=0&&m.id, sig='';
+    if(cacheable){ sig=[mine,first,last,cur.kind,avVer,names[m.user_id]||'',m.kind,m.body,JSON.stringify(m.meta||null),JSON.stringify(trs[m.id]||null),!!unfold[m.id],JSON.stringify(reacts[m.id]||null),hm(m.created_at),unreadN(m)].join('\u0001'); var cc=rowCache[m.id]; if(cc&&cc.sig===sig){ box.appendChild(cc.node); lastU=m.user_id; return; } }
     var row=el('div','m'+(mine?' me':'')+(first?' gap':''));
     if(V2&&m.kind==='sys'){ box.appendChild(el('div','sys',(names[m.user_id]||'')+'님이 '+m.body)); lastU=null; return; }
     if(!mine){ var av=profLink(avEl(m.user_id),m.user_id); if(!first) av.style.visibility='hidden'; row.appendChild(av); }
@@ -968,6 +999,7 @@ function renderBody(m){
   var k=V2&&m.kind||'text', meta=m.meta||{};
   if(k==='sticker'){ var s=meta&&(meta.img||meta.px)?pxSticker(meta):stickerSvg(meta&&meta.s); if(s){ if(meta.t){ var w2=el('div','stkt'); w2.appendChild(s); (function(){ var cx=el('div','b stkx'); linkify(String(meta.t).slice(0,1000),cx); w2.appendChild(cx); })(); return w2; } return s; } }
   if(k==='image') return imageBox(meta);
+  if(k==='voice') return voiceBox(meta);
   if(k==='result') return resultCard(meta);
   if(k==='bet') return betCard(meta.bet);
   if(k==='poll'&&PL) return pollCard(meta.poll);
@@ -975,13 +1007,74 @@ function renderBody(m){
   var b=el('div','b'+(k==='ai'?' ai':''));
   if(k==='ai'){ var h=el('div','aih'); h.textContent='🤖 '+aiName(meta.model)+(meta.by?' · '+(names[meta.by]||'')+'님이 불렀어요':''); b.appendChild(h); }
   var tx=el('div','tx'); linkify(m.body,tx); b.appendChild(tx);
+  if(k==='ai'&&meta.src&&meta.src.length){ var sr=el('div','aisrc'); meta.src.forEach(function(x){ if(!/^https:\/\/(([a-z0-9-]+\.)*frenchfries777\.com|ko\.wikipedia\.org)\//i.test(String(x.u))) return; var a=el('a','',x.t||x.u); a.href=x.u; a.target='_blank'; a.rel='noopener'; sr.appendChild(a); }); if(sr.childNodes.length) b.appendChild(sr); }
+  foldBox(m,b,tx); trBox(m,b);
   /* 글에 사진이 붙은 메시지(업데이트 소식 등): 글 아래에 사진을 보여줘요 */
   var ig=null; if(k==='text'&&meta&&meta.u&&meta.u.length){ ig=imageBox(meta); if(!ig.childNodes.length) ig=null; }
+  var jl=joinLink(m.body); if(jl){ var wj=el('div','col2'); wj.appendChild(b); wj.appendChild(joinCard(jl)); return wj; }
   var rl=roomLink(m.body); if(rl){ var wq=el('div','col2'); wq.appendChild(b); wq.appendChild(roomCard(rl)); if(ig) wq.appendChild(ig); return wq; }
   var sl=siteLink(m.body); if(sl){ var wr=el('div','col2'); wr.appendChild(b); wr.appendChild(siteCard(sl)); if(ig) wr.appendChild(ig); return wr; }
   var w=wikiLink(m.body); if(w){ var wrap=el('div','col2'); wrap.appendChild(b); wrap.appendChild(wikiCard(w)); if(ig) wrap.appendChild(ig); return wrap; }
   if(ig){ var wi=el('div','col2 wimgs'); if(!(m.body&&/^\(사진( \d+장)?\)$/.test(m.body))) wi.appendChild(b); wi.appendChild(ig); return wi; }
   return b;
+}
+
+/* ---------- 📜 긴 메시지 접기: 15줄 또는 600자가 넘으면 처음엔 접어 두고 '더 보기'로 펼쳐요 ---------- */
+var unfold={};
+function isLong(t){ t=String(t||''); return t.length>600||t.split('\n').length>15; }
+function foldBox(m,b,tx){ if(!isLong(m.body)||!m.id) return; var open=!!unfold[m.id]; if(!open) tx.classList.add('fold');
+  var bt=el('button','foldb',open?'접기':'더 보기'); bt.type='button'; bt.onclick=function(e){ e.stopPropagation(); unfold[m.id]=!unfold[m.id]; if(unfold[m.id]){ tx.classList.remove('fold'); bt.textContent='접기'; } else { tx.classList.add('fold'); bt.textContent='더 보기'; } }; b.appendChild(bt); }
+
+/* ---------- 🌐 번역 보기: 메시지 메뉴의 '번역'을 누르면 내 언어로 옮긴 글을 메시지 아래에 보여줘요 (기기에 번역 기능이 있으면 기기에서, 없으면 Taloric으로) ---------- */
+var trs={};   // 메시지 id → {s:'wait'|'ok'|'err', t:글, l:언어}
+var TRN={ko:'한국어',en:'English',es:'Español',fr:'Français',de:'Deutsch',ja:'日本語',pt:'Português',ru:'Русский',tr:'Türkçe',it:'Italiano',pl:'Polski',ar:'العربية'};
+function myLang(){ var l='ko'; try{ l=(window.FFLang&&FFLang.get())||(navigator.language||'ko').slice(0,2); }catch(e){} return TRN[l]?l:(l==='gk'?'ko':'en'); }   // 번역기 한국어(gk)는 한국어로, 뉴스피크(nw) 등 나머지는 영어로
+async function trDevice(text,to){ try{ if(!window.Translator||!window.LanguageDetector) return null;
+    var d=await LanguageDetector.create(); var g=((await d.detect(text))||[])[0]; var from=g&&g.detectedLanguage; if(!from||from==='und') return null; if(from===to) return text;
+    var av=await Translator.availability({sourceLanguage:from,targetLanguage:to}); if(av!=='available') return null;
+    var tr=await Translator.create({sourceLanguage:from,targetLanguage:to}); return await tr.translate(text); }catch(e){ return null; } }
+async function trTaloric(text,to){
+  var parts={}, t=String(text).slice(0,2000), i=0; while(t.length&&i<6){ parts['원문 '+(i+1)]=t.slice(0,390); t=t.slice(390); i++; }
+  var r=await talAsk('번역 부탁: 이 도구가 보낸 지금 상태의 「원문 1」~「원문 '+i+'」을 순서대로 이어 붙이면 채팅 메시지 하나예요. 이 메시지를 '+TRN[to]+'로 번역한 글만 답하세요. 자료(docs)는 쓰지 말고, 설명·따옴표·출처는 붙이지 마세요. 이미 '+TRN[to]+'이면 그대로 쓰세요.',parts);
+  if(r.status===200&&r.j&&r.j.answer) return String(r.j.answer).trim(); throw (r.j&&r.j.error)||'x'; }
+async function translateMsg(m){ if(!m||!m.id) return; var to=myLang(); var st=trs[m.id]; if(st&&st.s==='ok'&&st.l===to){ delete trs[m.id]; paintMsgs(false); return; }   // 다시 누르면 원문만
+  trs[m.id]={s:'wait',l:to}; paintMsgs(false);
+  try{ var out=await trDevice(m.body,to); if(out==null) out=await trTaloric(m.body,to); trs[m.id]={s:'ok',t:String(out).slice(0,4000),l:to}; }
+  catch(e){ trs[m.id]={s:'err',l:to,e:TERR[e]||'번역하지 못했어요. 조금 뒤에 다시 해 주세요.'}; }
+  paintMsgs(false); }
+function trBox(m,b){ var st=m.id&&trs[m.id]; if(!st) return; var d=el('div','trx'); d.appendChild(el('div','trh','🌐 '+(TRN[st.l]||st.l)+(st.s==='wait'?' · 번역 중…':'')));
+  if(st.s==='ok'){ var t=el('div','tx'); t.textContent=st.t; d.appendChild(t); } else if(st.s==='err') d.appendChild(el('div','tre',st.e)); b.appendChild(d); }
+
+/* ---------- 🎤 음성 메시지: 마이크 버튼으로 녹음해서 보내요 (최대 1분) ---------- */
+var VPUB='https://kebsbuvuutilitwlvxzv.supabase.co/storage/v1/object/public/ffc-voice/', rec=null;
+function fmtDur(s){ s=Math.max(0,Math.round(s||0)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function okVoice(u){ return typeof u==='string'&&u.indexOf(VPUB)===0&&/^[\w\/.:-]+$/.test(u); }
+function voiceBox(meta){ var w=el('div','b voice'); if(!okVoice(meta&&meta.u)){ w.textContent='🎤 음성 메시지'; return w; }
+  var au=el('audio'); au.controls=true; au.preload='none'; au.src=meta.u; w.appendChild(au); w.appendChild(el('span','vd','🎤 '+fmtDur(meta.d))); return w; }
+function recMime(){ var c=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus']; try{ for(var i=0;i<c.length;i++) if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} return ''; }
+async function recToggle(btn){
+  if(rec){ rec.stop(); return; }
+  if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast('이 브라우저는 녹음을 지원하지 않아요'); return; }
+  var stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ toast('마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용해 주세요'); return; }
+  var mt=recMime(), mr; try{ mr=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream); }catch(e){ stream.getTracks().forEach(function(t){ t.stop(); }); toast('녹음을 시작하지 못했어요'); return; }
+  var chunks=[], t0=Date.now(), room=cur&&cur.id, cancel=false;
+  var bar=el('div','recbar'); var dot=el('span','rdot'); var tm=el('span','rtm','0:00'); var cx=el('button','','취소'); cx.type='button'; var ok=el('button','ok','보내기'); ok.type='button';
+  bar.appendChild(dot); bar.appendChild(el('span','','녹음 중')); bar.appendChild(tm); bar.appendChild(el('span','sp')); bar.appendChild(cx); bar.appendChild(ok);
+  var comp=$('.comp'); if(comp) comp.insertBefore(bar,comp.firstChild);
+  var iv=setInterval(function(){ var s=(Date.now()-t0)/1000; tm.textContent=fmtDur(s)+' / 1:00'; if(s>=60) mr.stop(); },250);
+  cx.onclick=function(e){ e.stopPropagation(); cancel=true; mr.stop(); }; ok.onclick=function(e){ e.stopPropagation(); mr.stop(); };
+  mr.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
+  mr.onstop=async function(){ clearInterval(iv); stream.getTracks().forEach(function(t){ t.stop(); }); bar.remove(); rec=null; if(btn) btn.classList.remove('on');
+    var dur=(Date.now()-t0)/1000; if(cancel) return; if(dur<0.8){ toast('조금 더 길게 녹음해 주세요'); return; }
+    var type=(mr.mimeType||mt||'audio/webm').split(';')[0]; var blob=new Blob(chunks,{type:type}); if(blob.size>2097152){ toast('녹음이 너무 커요 (2MB까지)'); return; }
+    if(!cur||cur.id!==room){ toast('대화방이 바뀌어서 보내지 않았어요'); return; }
+    toast('음성 메시지 보내는 중…');
+    var ext={'audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg'}[type]||'webm', name=me.id+'/'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+    var r=await sb.storage.from('ffc-voice').upload(name,blob,{contentType:type,cacheControl:'31536000',upsert:false});
+    if(r.error){ toast('음성 메시지를 올리지 못했어요'); return; }
+    if(!cur||cur.id!==room) return;
+    await sendKind('voice','🎤 음성 메시지 ('+fmtDur(dur)+')',{u:VPUB+name,d:Math.round(dur)}); };
+  rec=mr; if(btn) btn.classList.add('on'); mr.start(1000);
 }
 
 /* ---------- 🎮 전적 카드 ---------- */
@@ -1047,25 +1140,34 @@ function resultCard(d){
   return c;
 }
 
-/* ---------- 🤖 자체 AI (프레무스 · 렉투스 · 타리우스) ---------- */
-var AIS={premus:{id:'FF-Tools-8B',n:'프레무스'},lectus:{id:'FF-Tools-4B',n:'렉투스'},tarius:{id:'FF-Tools-1.7B',n:'타리우스'}};
-var AIRE=/^@(프레무스|렉투스|타리우스|premus|lectus|tarius)(?![A-Za-z0-9_가-힣])\s*/i;
-function aiKey(w){ w=w.toLowerCase(); return {'프레무스':'premus','렉투스':'lectus','타리우스':'tarius'}[w]||w; }
-function aiName(k){ return (AIS[k]&&AIS[k].n)||'AI'; }
+/* ---------- 🤖 Taloric: Tools와 같은 방식으로 Taloric 서버(/site/ask)에 물어요. 로그인했으면 계정 한도로, 아니면 무료 모델로 답해요 ---------- */
+var TAPI='https://taloric-knowledge.frenchfries777mc.workers.dev';
+var AIOLD={premus:'프레무스',lectus:'렉투스',tarius:'타리우스'};   // 예전 대화에 남아 있는 AI 이름 (보여주기만 해요)
+var AIRE=/^@(taloric|탈로릭|프레무스|렉투스|타리우스|premus|lectus|tarius)(?![A-Za-z0-9_가-힣])\s*/i;
+function aiKey(w){ return 'taloric'; }   // 예전 이름으로 불러도 이제는 Taloric이 답해요
+function aiName(k){ return k==='taloric'?'Taloric':(AIOLD[k]||'AI'); }
 function loadScript(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
-var aiLoad=null;
-function aiReady(){ if(window.FFAI) return Promise.resolve(); if(!aiLoad) aiLoad=(window.FFT?Promise.resolve():loadScript('https://frenchfries777.com/tools/i18n.js?v=chat')).then(function(){ return loadScript('https://frenchfries777.com/tools/ai.js?v=chat'); }); return aiLoad; }
+var TERR={daily_limit:'오늘 Taloric을 쓸 수 있는 양을 다 썼어요. 내일 다시 불러 주세요.',rate_limited:'요청이 너무 많아요. 조금 뒤에 다시 불러 주세요.',big:'질문이 너무 길어요. 줄여서 다시 불러 주세요.',net:'인터넷 연결이 끊겼어요.'};
+async function talToken(){ try{ var s=await sb.auth.getSession(); return (s&&s.data&&s.data.session&&s.data.session.access_token)||''; }catch(e){ return ''; } }
+function talCall(tok,body){ var h={'content-type':'application/json'}; if(tok) h.authorization='Bearer '+tok; var ctl=typeof AbortController!=='undefined'?new AbortController():null, tm=ctl?setTimeout(function(){ ctl.abort(); },60000):null;
+  return fetch(TAPI+'/site/ask',{method:'POST',headers:h,body:JSON.stringify(body),signal:ctl?ctl.signal:undefined}).then(function(r){ if(tm) clearTimeout(tm); return r.json().catch(function(){ return {}; }).then(function(j){ return {status:r.status,j:j||{}}; }); },function(){ if(tm) clearTimeout(tm); return {status:0,j:{error:'net'}}; }); }
+/* 묻기: 로그인이 풀렸으면(401) 로그인 없이 한 번 더 물어요 (Tools의 Taloric 상자와 같아요) */
+async function talAsk(q,ctx){ var body={q:String(q).slice(0,600),tool:'Frenchfries777 Chat',context:ctx||null}; var t=await talToken(); var r=await talCall(t,body); if(r.status===401&&t) r=await talCall('',body); return r; }
 async function askAI(key,q){
-  if(aiBusy){ toast('AI가 아직 답하는 중이에요'); return; } aiBusy=true;
-  var room=cur, box=$('#msgs'), tmp=el('div','m aiwait'); var b=el('div','b ai'); var h=el('div','aih','🤖 '+aiName(key)+' 생각 중…'); var tx=el('div','tx'); b.appendChild(h); b.appendChild(tx); tmp.appendChild(el('div','col')); tmp.firstChild.appendChild(b); if(box){ box.appendChild(tmp); box.scrollTop=box.scrollHeight; }
+  if(aiBusy){ toast('Taloric이 아직 답하는 중이에요'); return; } aiBusy=true;
+  var room=cur, box=$('#msgs'), tmp=el('div','m aiwait'); var b=el('div','b ai'); var h=el('div','aih','🤖 Taloric 생각 중…'); var tx=el('div','tx'); b.appendChild(h); b.appendChild(tx); tmp.appendChild(el('div','col')); tmp.firstChild.appendChild(b); if(box){ box.appendChild(tmp); box.scrollTop=box.scrollHeight; }
   try{
-    await aiReady();
-    var hist=msgs.filter(function(m){ return (!V2||m.kind==='text'||m.kind==='ai'||!m.kind); }).slice(-10).map(function(m){ return (m.kind==='ai'?aiName((m.meta||{}).model):(names[m.user_id]||'?'))+': '+m.body.slice(0,300); }).join('\n');
-    var sys='너는 Frenchfries777 메신저 대화방에 불려 온 AI '+aiName(key)+'야. 대화방 사람들에게 짧고 친근하게 한국어로 답해. 최근 대화:\n'+hist;
-    var ans=await FFAI.ask({model:AIS[key].id,system:sys,prompt:q||'안녕!',question:q,prose:true,facts:true,chat:true,onText:function(t){ tx.textContent=t; if(box) box.scrollTop=box.scrollHeight; }});
-    tmp.remove(); ans=String(ans||'').trim(); if(!ans){ toast('AI가 답하지 못했어요'); return; }
-    if(cur===room) await sendKind('ai',ans,{model:key,by:me.id,q:String(q||'').slice(0,200)});
-  }catch(e){ tmp.remove(); toast((e&&e.message)||'AI가 답하지 못했어요'); }
+    /* 대화방 이름과 최근 대화 10개를 '지금 상태'로 같이 보내요 (한 줄 400자까지만 서버가 읽어요) */
+    var ctx={'대화방':roomTitle(room)+(room.kind==='group'?' (그룹 '+room.members.length+'명)':' (1:1)'),'부른 사람':names[me.id]||''};
+    msgs.filter(function(m){ return (!V2||m.kind==='text'||m.kind==='ai'||!m.kind); }).slice(-10).forEach(function(m,i){ ctx['최근 대화 '+(i+1)]=(m.kind==='ai'?aiName((m.meta||{}).model):(names[m.user_id]||'?'))+': '+String(m.body).slice(0,300); });
+    var r=await talAsk(q||'안녕!',ctx);
+    tmp.remove();
+    if(!(r.status===200&&r.j&&r.j.answer)){ toast(TERR[r.j&&r.j.error]||'Taloric이 지금은 답할 수 없어요. 조금 뒤에 다시 불러 주세요.'); return; }
+    var ans=String(r.j.answer).trim(); if(!ans){ toast('Taloric이 답하지 못했어요'); return; }
+    var src=(r.j.sources||[]).filter(function(s){ return s&&/^https:\/\/(([a-z0-9-]+\.)*frenchfries777\.com|ko\.wikipedia\.org)\//i.test(String(s.url)); }).slice(0,3).map(function(s){ return {u:String(s.url).slice(0,300),t:String(s.title||'').slice(0,60)}; });
+    var meta={model:'taloric',by:me.id,q:String(q||'').slice(0,200)}; if(src.length) meta.src=src;
+    if(cur===room) await sendKind('ai',ans.slice(0,2000),meta);
+  }catch(e){ tmp.remove(); toast('Taloric이 답하지 못했어요'); }
   finally{ aiBusy=false; }
 }
 
@@ -1250,6 +1352,7 @@ function membersModal(){
       var x=await sb.rpc('ffc_kick',{rid:rm.id,who:i}); if(x.error){ toast('내보내지 못했어요'); return; } md.remove(); await reloadCur(); toast((names[i]||'')+'님을 내보냈어요'); }; r.appendChild(k); }
     list.appendChild(r); });
   box.appendChild(list);
+  if(owner&&V2) box.appendChild(linkSec(rm));
   var cand=friends.filter(function(f){ return rm.members.indexOf(f.id)<0; });
   if(cand.length&&(V2||rm.kind==='dm')){ box.appendChild(el('div','sub',rm.kind==='group'?'＋ 친구 초대':'＋ 친구를 더해서 그룹 채팅 만들기'));
     var pick=el('div','pick'); cand.forEach(function(f){ var l=el('label','row'); var c=el('input'); c.type='checkbox'; c.value=f.id; l.appendChild(c); l.appendChild(avEl(f.id)); var t=el('span','rm'); t.appendChild(el('b','',f.name)); l.appendChild(t); pick.appendChild(l); }); box.appendChild(pick); }
@@ -1259,6 +1362,39 @@ function membersModal(){
     else { var o=roomOther(rm); var y=await sb.rpc('ffc_create_group',{gname:'',members:[o].concat(ids)}); if(y.error){ toast('만들지 못했어요'); return; } md.remove(); await loadRooms(); openRoom(y.data); } }; act.appendChild(ok); }
   box.appendChild(act); md.appendChild(box); md.onclick=function(e){ if(e.target===md) md.remove(); }; document.body.appendChild(md);
 }
+/* ---------- 🔗 초대 링크 (방장만): 링크를 받은 사람은 친구가 아니어도 코드 없이 눌러서 그룹에 들어와요 ---------- */
+var CHAT='https://chat.frenchfries777.com/';
+function joinUrl(t){ return CHAT+'?join='+t; }
+function linkErr(e,def){ var t=String((e&&e.message)||'')+String((e&&e.code)||''); return /PGRST202|42883|function/i.test(t)?'아직 준비 중이에요':def; }
+function linkSec(rm){
+  var w=el('div','lnk'); w.appendChild(el('div','sub','🔗 초대 링크 (방장만 만들 수 있어요)'));
+  var body=el('div','lnkb'); w.appendChild(body);
+  function show(tok){ body.innerHTML='';
+    if(!tok){ var mk=el('button','ok','링크 만들기'); mk.type='button'; mk.onclick=function(){ call(false); }; body.appendChild(mk); body.appendChild(el('div','hint','링크를 가진 사람은 누구나 이 방에 들어올 수 있어요. 언제든 끄거나 새 링크로 바꿀 수 있어요.')); return; }
+    var u=joinUrl(tok), inp=el('input'); inp.readOnly=true; inp.value=u; inp.onclick=function(){ inp.select(); }; body.appendChild(inp);
+    var row=el('div','lnkr'); var cp=el('button','ok','복사'); cp.type='button'; cp.onclick=function(){ try{ navigator.clipboard.writeText(u).then(function(){ toast('링크를 복사했어요'); },function(){ inp.select(); }); }catch(e){ inp.select(); } };
+    var nw=el('button','','새 링크로 바꾸기'), arm1=false; nw.type='button'; nw.onclick=function(){ if(!arm1){ arm1=true; nw.textContent='한 번 더 누르면 예전 링크는 막혀요'; return; } call(true); };
+    var off=el('button','del','링크 끄기'), arm2=false; off.type='button'; off.onclick=async function(){ if(!arm2){ arm2=true; off.textContent='한 번 더 누르면 꺼요'; return; } var r=await sb.rpc('ffc_link_off',{rid:rm.id}); if(r.error){ toast(linkErr(r.error,'끄지 못했어요')); return; } toast('초대 링크를 껐어요'); show(null); };
+    row.appendChild(cp); row.appendChild(nw); row.appendChild(off); body.appendChild(row); }
+  async function call(renew){ var r=await sb.rpc('ffc_link_get',{rid:rm.id,renew:!!renew}); if(r.error){ toast(linkErr(r.error,'링크를 만들지 못했어요')); return; } show(r.data); if(renew) toast('새 링크로 바꿨어요. 예전 링크로는 못 들어와요'); }
+  show(null); return w;
+}
+/* 링크로 들어오기: 방 이름과 인원을 먼저 보여주고, '들어가기'를 눌러야 들어가요 */
+async function joinFlow(tok){
+  if(!/^[0-9a-f]{32}$/.test(tok||'')){ toast('초대 링크가 올바르지 않아요'); return; }
+  var pk=await sb.rpc('ffc_link_peek',{tok:tok}); if(pk.error){ toast(linkErr(pk.error,'초대 링크를 확인하지 못했어요')); return; }
+  var d=pk.data; if(!d){ toast('초대 링크가 꺼졌거나 바뀌었어요. 방장에게 새 링크를 받아 주세요'); return; }
+  if(d.joined){ openRoom(d.room); return; }
+  if(d.banned){ toast('이 방에서 내보내진 적이 있어서 링크로는 못 들어가요. 방장이 다시 초대할 수 있어요'); return; }
+  var md=el('div','modal'), box=el('div','box'); box.appendChild(el('h3','','👥 그룹 채팅 초대'));
+  box.appendChild(el('p','',(d.name||'그룹 채팅')+' · 멤버 '+d.members+'명\n들어가면 멤버들에게 내가 들어왔다고 보여요.')); box.lastChild.style.whiteSpace='pre-line';
+  var act=el('div','act'); var no=el('button','','닫기'); no.onclick=function(){ md.remove(); }; var ok=el('button','ok','들어가기');
+  ok.onclick=async function(){ ok.disabled=true; var r=await sb.rpc('ffc_link_join',{tok:tok}); if(r.error){ ok.disabled=false; var t=String(r.error.message||''); toast(/full/.test(t)?'방이 꽉 찼어요 (30명)':/banned/.test(t)?'이 방에서 내보내진 적이 있어서 링크로는 못 들어가요':/bad link/.test(t)?'초대 링크가 꺼졌거나 바뀌었어요':linkErr(r.error,'들어가지 못했어요')); return; }
+    md.remove(); tab='chats'; await loadRooms(); paintList(); openRoom(r.data); toast('그룹 채팅에 들어왔어요'); };
+  act.appendChild(no); act.appendChild(ok); box.appendChild(act); md.appendChild(box); md.onclick=function(e){ if(e.target===md) md.remove(); }; document.body.appendChild(md);
+}
+function joinLink(t){ var m=/https:\/\/chat\.frenchfries777\.com\/\?join=([0-9a-f]{32})(?![\w&=%-])/.exec(t||''); return m?m[1]:null; }
+function joinCard(tok){ var a=el('a','card wiki inv'); a.href=joinUrl(tok); a.onclick=function(e){ e.preventDefault(); joinFlow(tok); }; a.appendChild(el('div','ct','👥 그룹 초대')); a.appendChild(el('b','','그룹 채팅 초대 링크')); a.appendChild(el('span','','눌러서 들어가기')); return a; }
 async function reloadCur(){ var id=cur&&cur.id; await loadRooms(); paintList(); if(!id) return; var rm=rooms.find(function(x){return x.id===id;}); if(!rm){ cur=null; $('#app').classList.remove('open'); paintMain(); return; } cur.members=rm.members; cur.created_by=rm.created_by; paintHead(); paintMsgs(false); }
 function paintHead(){ var ch=$('.ch'); if(!ch||!cur) return; var a=$('.ch>.av',ch); if(a) a.replaceWith(roomAv(cur)); var sp=$('.ch .t span',ch); if(sp) sp.textContent=memberLine(cur); var b=$('.ch .t b',ch); if(b) b.textContent=roomTitle(cur); }
 
@@ -1282,12 +1418,13 @@ async function toggleReact(m,e){ if(!V3){ toast('아직 준비 중이에요'); r
 function reactRow(m){ var a=reacts[m.id]; if(!a||!a.length) return null; var g={}; a.forEach(function(x){ (g[x.emoji]=g[x.emoji]||[]).push(x.user_id); });
   var r=el('div','rx'); EMO.forEach(function(e){ if(!g[e]) return; var b=el('button','rxc'+(g[e].indexOf(me.id)>=0?' on':''),e+' '+g[e].length); b.title=g[e].map(function(i){ return names[i]||'?'; }).join(', '); b.onclick=function(){ toggleReact(m,e); }; r.appendChild(b); }); return r; }
 /* 메시지 메뉴 (길게 누르기 · 오른쪽 클릭 · ⋯) */
-function canUnsend(m){ return V3&&m.user_id===me.id&&m.kind!=='del'&&['text','sticker','image','result','ai',undefined,null].indexOf(m.kind)>=0; }
+function canUnsend(m){ return V3&&m.user_id===me.id&&m.kind!=='del'&&['text','sticker','image','result','ai','voice',undefined,null].indexOf(m.kind)>=0; }
 function msgMenu(m,anchor){
   var old=$('.mmenu'); if(old) old.remove(); if(m.kind==='del') return;
   var mn=el('div','mmenu'); var er=el('div','er'); EMO.forEach(function(e){ var b=el('button','',e); b.onclick=function(){ mn.remove(); toggleReact(m,e); }; er.appendChild(b); }); mn.appendChild(er);
   var rp=el('button','it','↩ 답장'); rp.onclick=function(){ mn.remove(); setReply(m); }; mn.appendChild(rp);
   if(m.kind==='text'||!m.kind||m.kind==='ai'){ var cp=el('button','it','📋 복사'); cp.onclick=function(){ mn.remove(); try{ navigator.clipboard.writeText(m.body).then(function(){ toast('복사했어요'); },function(){}); }catch(e){} }; mn.appendChild(cp); }
+  if((m.kind==='text'||!m.kind||m.kind==='ai')&&m.id&&String(m.body||'').trim()){ var trb=el('button','it',trs[m.id]&&trs[m.id].s==='ok'?'🌐 원문만 보기':'🌐 번역'); trb.onclick=function(){ mn.remove(); translateMsg(m); }; mn.appendChild(trb); }
   if(m.user_id!==me.id&&m.id){ var rpt=el('button','it','🚩 신고'); rpt.onclick=function(){ mn.remove(); reportModal(m); }; mn.appendChild(rpt); }
   if(canUnsend(m)){ var del=el('button','it del','🗑 지우기'), armed=false; del.onclick=async function(){ if(!armed){ armed=true; del.textContent='한 번 더 누르면 지워요'; return; } mn.remove();
     var r=await sb.rpc('ffc_unsend',{mid:m.id}); if(r.error){ toast('지우지 못했어요'); return; } m.kind='del'; m.body='삭제된 메시지예요'; m.meta=null; paintMsgs(false); }; mn.appendChild(del); }
