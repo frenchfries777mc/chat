@@ -595,7 +595,8 @@ function shareStop(quiet){
   if(had) shSend('stop',{u:me.id});
   shBtnPaint(); if(had&&!quiet) toast('화면 공유를 멈췄어요');
 }
-var SHGAMES=[['Stickseum','games/stickseum/Stickseum-latest.html'],['Crown Envoy','games/crownenvoy/CrownEnvoy-latest.html'],['Beaconfall','games/beaconfall/BEACONFALL-latest.html'],['Vowkeep','games/vowkeep/play/'],['Dummy Party','games/dummyparty/play/'],['Gatecrash','games/gatecrash/play/'],['Tumblecrown','games/prototypes/tumblecrown/']];
+/* 게임 화면 보내기 목록은 FF_REG(게임 전체 목록)에서 와요: play 주소가 있으면 그 주소, 없으면 게임 사이트 주소. 새 게임이 목록에 들어가면 자동으로 나와요 */
+function shGames(){ var o=[]; (Array.isArray(window.FF_REG)?window.FF_REG:[]).forEach(function(e){ if(!e||!e.id||e.hub||!GAMES[e.id]) return; o.push([GAMES[e.id],e.play||GSITE[e.id]]); }); return o; }
 function sharePanel(tools){
   var old=$('.aip'); if(old){ old.remove(); return; } var p=el('div','aip inv'); var md=navigator.mediaDevices||{};
   p.appendChild(el('div','hd','🖥 무엇을 보낼까요?'));
@@ -603,7 +604,7 @@ function sharePanel(tools){
   if(md.getDisplayMedia) opt('🖥 내 화면 (컴퓨터)',function(){ shareStart('screen'); });
   if(md.getUserMedia){ opt('📷 뒷면 카메라',function(){ shareStart('camback'); }); opt('🤳 앞면 카메라',function(){ shareStart('camfront'); }); }
   p.appendChild(el('div','hd','🎮 게임 화면 보내기 (새 탭에서 열려요)'));
-  SHGAMES.forEach(function(g){ opt(g[0],function(){ var u='https://frenchfries777.com/'+g[1]+'?cast='+encodeURIComponent(cur.id); var w=window.open(u,'_blank','noopener'); if(!w) toast('새 탭이 막혔어요. 팝업을 허용해 주세요'); }); });
+  shGames().forEach(function(g){ opt(g[0],function(){ var u=g[1]+(g[1].indexOf('?')<0?'?':'&')+'cast='+encodeURIComponent(cur.id); var w=window.open(u,'_blank','noopener'); if(!w) toast('새 탭이 막혔어요. 팝업을 허용해 주세요'); }); });
   tools.appendChild(p);
 }
 function shBtnPaint(){ if(!shBtn) return; shBtn.textContent=shStream?'⏹':'🖥'; shBtn.title=shStream?'화면 공유 끄기':'화면 공유'; shBtn.classList.toggle('on',!!shStream); }
