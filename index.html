@@ -257,6 +257,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .slist .sub2{font-size:12px;font-weight:700;color:var(--fry);margin:6px 0 4px}.srow{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-top:1px solid var(--line)}
 .srow .st2{color:var(--fry);flex:none}.srow .sb2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.srow button{border:1px solid var(--line);background:none;border-radius:8px;padding:3px 8px;font-size:12px}
 .enote{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--text);font-size:13px;z-index:24;box-shadow:0 6px 18px rgba(0,0,0,.35)}.enote span{flex:1;min-width:0}.enote button{background:none;border:0;color:var(--dim);padding:0 4px}
+.shbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--fry);color:var(--text);font-size:14px;box-shadow:0 6px 24px #0008;max-width:calc(100vw - 20px)}.shbar button{background:var(--fry);color:#1c1405;border:0;border-radius:8px;padding:6px 12px;font-weight:700}
+.shview{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center}.shview video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}.shmsg{position:absolute;color:#fff;font-size:15px;padding:0 20px;text-align:center}.shx{position:absolute;top:12px;right:12px;background:#000a;color:#fff;border:1px solid #fff5;border-radius:10px;padding:8px 12px;font-size:14px}
+.bar .tools .tb.on{border-color:var(--fry)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;z-index:30}
 @media(max-width:760px){
   .app{grid-template-columns:1fr;border:0}
@@ -430,7 +433,7 @@ async function openRoom(id){
   var rm=rooms.find(function(x){return x.id===id;});
   if(!rm){ await loadRooms(); rm=rooms.find(function(x){return x.id===id;}); }
   if(!rm){ toast('대화방을 찾을 수 없어요'); return; }
-  cur=rm; msgs=[]; seen={}; oldest=null; rowCache={}; rd={}; typeOpen();
+  cur=rm; msgs=[]; seen={}; oldest=null; rowCache={}; rd={}; typeOpen(); shareOpen();
   $('#app').classList.add('open'); paintMain(); paintList();
   var r=await sb.from('ffc_msgs').select(COLS).eq('room_id',id).order('id',{ascending:false}).limit(60);
   var rows=((r&&r.data)||[]).reverse(); await nameOf(rows.map(function(x){return x.user_id;})); loadAvatars(rows.map(function(x){return x.user_id;}));
@@ -488,6 +491,7 @@ function paintMain(){
   tb('⏰','예약 메시지',function(){ schedModal(ta.value.trim()); });
   tb('🎮','전적 공유',resultModal);
   tb('🔗','게임·교육·도구 보내기',function(){ invitePanel(tools); });
+  if(!cur.news&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){ shBtn=tb('🖥','화면 공유',function(){ shareStart(); }); shBtnPaint(); }
   if(PL) tb('📊','투표',pollModal);
   tb('🤖','Taloric 부르기',function(){ ta.value='@Taloric '+ta.value.replace(AIRE,''); ta.focus(); ta.oninput(); });
   if(others().length) tb('🎲','Hub Coin 내기',betModal);
@@ -554,6 +558,65 @@ async function markRead(){
 
 /* ---------- ✍️ 입력 중 표시 (Realtime 브로드캐스트, DB 없이 동작) ---------- */
 var typers={}, typeCh=null, typeRid=null, typeLast=0;
+/* ===== 화면 공유: 브라우저끼리 바로 연결(PeerJS)해서 영상이 우리 서버를 안 거쳐요. 누가 공유 중인지는 방 실시간 채널로만 알려요 ===== */
+var shCh=null, shRid=null, shPeer=null, shStream=null, shCalls=[], shWho={}, shView=null, shBtn=null, SHMAX=6;
+function shLoad(){ return window.Peer?Promise.resolve():loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); }
+function shSend(ev,pl){ try{ if(shCh) shCh.send({type:'broadcast',event:ev,payload:pl}); }catch(e){} }
+function shareOpen(){
+  var rid=cur&&cur.id; if(rid===shRid) return;
+  shareStop(true); shareClose();
+  if(shCh){ try{ sb.removeChannel(shCh); }catch(e){} shCh=null; } shRid=rid; shWho={}; shPaint(); if(!rid||cur.news) return;
+  try{ shCh=sb.channel('share-'+rid,{config:{broadcast:{self:false}}})
+    .on('broadcast',{event:'start'},function(m){ var d=m&&m.payload; if(!d||!d.u||d.u===me.id||!d.p) return; shWho[d.u]={n:d.n||'친구',p:d.p}; shPaint(); })
+    .on('broadcast',{event:'stop'},function(m){ var d=m&&m.payload; if(!d||!d.u) return; delete shWho[d.u]; if(shView&&shView.u===d.u) shareClose(); shPaint(); })
+    .on('broadcast',{event:'who'},function(){ if(shPeer&&shStream&&shPeer.id) shSend('start',{u:me.id,n:names[me.id]||'친구',p:shPeer.id}); })
+    .subscribe(function(st){ if(st==='SUBSCRIBED') shSend('who',{u:me.id}); }); }catch(e){ shCh=null; }
+}
+async function shareStart(){
+  if(shStream){ shareStop(); return; }
+  if(!cur||!shCh){ toast('방을 연 다음에 눌러 주세요'); return; }
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){ toast('이 기기에서는 화면을 보낼 수 없어요 (보는 건 돼요)'); return; }
+  var st; try{ st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true}); }catch(e){ if(e&&e.name!=='NotAllowedError') toast('화면을 가져오지 못했어요'); return; }
+  try{ await shLoad(); }catch(e){ st.getTracks().forEach(function(t){ t.stop(); }); toast('화면 공유 도구를 불러오지 못했어요'); return; }
+  shStream=st; var rid=cur.id;
+  st.getVideoTracks()[0].addEventListener('ended',function(){ shareStop(); });
+  var pe=new Peer(); shPeer=pe;
+  pe.on('open',function(id){ if(shPeer!==pe||!shCh) return; shSend('start',{u:me.id,n:names[me.id]||'친구',p:id}); });
+  pe.on('connection',function(c){ c.on('open',function(){ if(shPeer!==pe||!shStream) return; shCalls=shCalls.filter(function(x){ return x.open; }); if(shCalls.length>=SHMAX){ try{ c.close(); }catch(e){} return; } try{ var cl=pe.call(c.peer,shStream); shCalls.push(cl); }catch(e){} }); });
+  pe.on('error',function(){ if(shPeer===pe&&!pe.id){ shareStop(); toast('연결 서버에 닿지 못했어요'); } });
+  shBtnPaint(); toast('화면 공유를 시작했어요');
+}
+function shareStop(quiet){
+  var had=!!shStream;
+  if(shStream){ try{ shStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} shStream=null; }
+  shCalls.forEach(function(c){ try{ c.close(); }catch(e){} }); shCalls=[];
+  if(shPeer){ try{ shPeer.destroy(); }catch(e){} shPeer=null; }
+  if(had) shSend('stop',{u:me.id});
+  shBtnPaint(); if(had&&!quiet) toast('화면 공유를 멈췄어요');
+}
+function shBtnPaint(){ if(!shBtn) return; shBtn.textContent=shStream?'⏹':'🖥'; shBtn.title=shStream?'화면 공유 끄기':'화면 공유'; shBtn.classList.toggle('on',!!shStream); }
+function shPaint(){
+  var old=document.getElementById('shBar'); var ids=Object.keys(shWho);
+  if(!ids.length||shView){ if(old) old.remove(); return; }
+  var u=ids[0], w=shWho[u]; if(!old){ old=el('div','shbar'); old.id='shBar'; document.body.appendChild(old); } old.innerHTML='';
+  old.appendChild(el('span','','🖥 '+w.n+'님이 화면을 공유하고 있어요'));
+  var b=el('button','','보기'); b.type='button'; b.onclick=function(){ shareWatch(u); }; old.appendChild(b);
+}
+async function shareWatch(u){
+  var w=shWho[u]; if(!w) return; try{ await shLoad(); }catch(e){ toast('화면 공유 도구를 불러오지 못했어요'); return; }
+  shareClose();
+  var ov=el('div','shview'); ov.id='shView'; var v=el('video'); v.autoplay=true; v.playsInline=true; v.controls=true; ov.appendChild(v);
+  var msg=el('div','shmsg','연결하는 중…'); ov.appendChild(msg);
+  var x=el('button','shx','✕ 닫기'); x.type='button'; x.onclick=shareClose; ov.appendChild(x); document.body.appendChild(ov);
+  var pe=new Peer(), got=false, tm=setTimeout(function(){ if(!got){ msg.textContent='연결하지 못했어요. 공유하는 사람의 네트워크가 막혀 있을 수 있어요.'; } },12000);
+  shView={u:u,peer:pe,ov:ov,tm:tm};
+  pe.on('open',function(){ try{ var c=pe.connect(w.p); c.on('error',function(){}); }catch(e){} });
+  pe.on('call',function(call){ call.answer(); call.on('stream',function(ms){ got=true; msg.remove(); v.srcObject=ms; var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){ v.muted=true; v.play().catch(function(){}); }); }); call.on('close',function(){ if(shView&&shView.peer===pe) shareClose(); }); });
+  pe.on('error',function(){ if(!got) msg.textContent='연결하지 못했어요. 잠시 뒤에 다시 눌러 주세요.'; });
+  shPaint();
+}
+function shareClose(){ var sv=shView; shView=null; if(sv){ clearTimeout(sv.tm); try{ sv.peer.destroy(); }catch(e){} try{ sv.ov.remove(); }catch(e){} } shPaint(); }
+window.addEventListener('pagehide',function(){ if(shStream) shareStop(true); });
 function typeOpen(){
   var rid=cur&&cur.id; if(rid===typeRid) return;
   if(typeCh){ try{ sb.removeChannel(typeCh); }catch(e){} typeCh=null; } typeRid=rid; typers={}; typePaint(); if(!rid) return;
