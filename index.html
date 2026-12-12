@@ -491,7 +491,7 @@ function paintMain(){
   tb('⏰','예약 메시지',function(){ schedModal(ta.value.trim()); });
   tb('🎮','전적 공유',resultModal);
   tb('🔗','게임·교육·도구 보내기',function(){ invitePanel(tools); });
-  if(!cur.news&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia){ shBtn=tb('🖥','화면 공유',function(){ shareStart(); }); shBtnPaint(); }
+  if(!cur.news){ shBtn=tb('🖥','화면 공유',function(){ if(shStream) shareStop(); else sharePanel(tools); }); shBtnPaint(); }
   if(PL) tb('📊','투표',pollModal);
   tb('🤖','Taloric 부르기',function(){ ta.value='@Taloric '+ta.value.replace(AIRE,''); ta.focus(); ta.oninput(); });
   if(others().length) tb('🎲','Hub Coin 내기',betModal);
@@ -559,7 +559,7 @@ async function markRead(){
 /* ---------- ✍️ 입력 중 표시 (Realtime 브로드캐스트, DB 없이 동작) ---------- */
 var typers={}, typeCh=null, typeRid=null, typeLast=0;
 /* ===== 화면 공유: 브라우저끼리 바로 연결(PeerJS)해서 영상이 우리 서버를 안 거쳐요. 누가 공유 중인지는 방 실시간 채널로만 알려요 ===== */
-var shCh=null, shRid=null, shPeer=null, shStream=null, shCalls=[], shWho={}, shView=null, shBtn=null, SHMAX=6;
+var shKind='', shCh=null, shRid=null, shPeer=null, shStream=null, shCalls=[], shWho={}, shView=null, shBtn=null, SHMAX=6;
 function shLoad(){ return window.Peer?Promise.resolve():loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); }
 function shSend(ev,pl){ try{ if(shCh) shCh.send({type:'broadcast',event:ev,payload:pl}); }catch(e){} }
 function shareOpen(){
@@ -567,21 +567,22 @@ function shareOpen(){
   shareStop(true); shareClose();
   if(shCh){ try{ sb.removeChannel(shCh); }catch(e){} shCh=null; } shRid=rid; shWho={}; shPaint(); if(!rid||cur.news) return;
   try{ shCh=sb.channel('share-'+rid,{config:{broadcast:{self:false}}})
-    .on('broadcast',{event:'start'},function(m){ var d=m&&m.payload; if(!d||!d.u||d.u===me.id||!d.p) return; shWho[d.u]={n:d.n||'친구',p:d.p}; shPaint(); })
+    .on('broadcast',{event:'start'},function(m){ var d=m&&m.payload; if(!d||!d.u||d.u===me.id||!d.p) return; shWho[d.u]={n:d.n||'친구',p:d.p,k:d.k||''}; shPaint(); })
     .on('broadcast',{event:'stop'},function(m){ var d=m&&m.payload; if(!d||!d.u) return; delete shWho[d.u]; if(shView&&shView.u===d.u) shareClose(); shPaint(); })
-    .on('broadcast',{event:'who'},function(){ if(shPeer&&shStream&&shPeer.id) shSend('start',{u:me.id,n:names[me.id]||'친구',p:shPeer.id}); })
+    .on('broadcast',{event:'who'},function(){ if(shPeer&&shStream&&shPeer.id) shSend('start',{u:me.id,n:names[me.id]||'친구',p:shPeer.id,k:shKind}); })
     .subscribe(function(st){ if(st==='SUBSCRIBED') shSend('who',{u:me.id}); }); }catch(e){ shCh=null; }
 }
-async function shareStart(){
+async function shareStart(kind){
   if(shStream){ shareStop(); return; }
   if(!cur||!shCh){ toast('방을 연 다음에 눌러 주세요'); return; }
-  if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){ toast('이 기기에서는 화면을 보낼 수 없어요 (보는 건 돼요)'); return; }
-  var st; try{ st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true}); }catch(e){ if(e&&e.name!=='NotAllowedError') toast('화면을 가져오지 못했어요'); return; }
+  var md=navigator.mediaDevices, cam=kind==='camback'||kind==='camfront';
+  if(!md||!(cam?md.getUserMedia:md.getDisplayMedia)){ toast(cam?'이 기기에서는 카메라를 쓸 수 없어요':'이 기기에서는 화면을 보낼 수 없어요 (보는 건 돼요)'); return; }
+  var st; try{ st=cam?await md.getUserMedia({video:{facingMode:{ideal:kind==='camback'?'environment':'user'}},audio:true}):await md.getDisplayMedia({video:true,audio:true}); }catch(e){ if(e&&e.name!=='NotAllowedError') toast(cam?'카메라를 가져오지 못했어요':'화면을 가져오지 못했어요'); return; }
   try{ await shLoad(); }catch(e){ st.getTracks().forEach(function(t){ t.stop(); }); toast('화면 공유 도구를 불러오지 못했어요'); return; }
-  shStream=st; var rid=cur.id;
+  shStream=st; shKind=cam?'cam':'screen'; var rid=cur.id;
   st.getVideoTracks()[0].addEventListener('ended',function(){ shareStop(); });
   var pe=new Peer(); shPeer=pe;
-  pe.on('open',function(id){ if(shPeer!==pe||!shCh) return; shSend('start',{u:me.id,n:names[me.id]||'친구',p:id}); });
+  pe.on('open',function(id){ if(shPeer!==pe||!shCh) return; shSend('start',{u:me.id,n:names[me.id]||'친구',p:id,k:shKind}); });
   pe.on('connection',function(c){ c.on('open',function(){ if(shPeer!==pe||!shStream) return; shCalls=shCalls.filter(function(x){ return x.open; }); if(shCalls.length>=SHMAX){ try{ c.close(); }catch(e){} return; } try{ var cl=pe.call(c.peer,shStream); shCalls.push(cl); }catch(e){} }); });
   pe.on('error',function(){ if(shPeer===pe&&!pe.id){ shareStop(); toast('연결 서버에 닿지 못했어요'); } });
   shBtnPaint(); toast('화면 공유를 시작했어요');
@@ -594,12 +595,23 @@ function shareStop(quiet){
   if(had) shSend('stop',{u:me.id});
   shBtnPaint(); if(had&&!quiet) toast('화면 공유를 멈췄어요');
 }
+var SHGAMES=[['Stickseum','games/stickseum/Stickseum-latest.html'],['Crown Envoy','games/crownenvoy/CrownEnvoy-latest.html'],['Beaconfall','games/beaconfall/BEACONFALL-latest.html'],['Vowkeep','games/vowkeep/play/'],['Dummy Party','games/dummyparty/play/'],['Gatecrash','games/gatecrash/play/'],['Tumblecrown','games/prototypes/tumblecrown/']];
+function sharePanel(tools){
+  var old=$('.aip'); if(old){ old.remove(); return; } var p=el('div','aip inv'); var md=navigator.mediaDevices||{};
+  p.appendChild(el('div','hd','🖥 무엇을 보낼까요?'));
+  function opt(t,fn){ var b=el('button','',t); b.type='button'; b.onclick=function(e){ e.stopPropagation(); p.remove(); fn(); }; p.appendChild(b); }
+  if(md.getDisplayMedia) opt('🖥 내 화면 (컴퓨터)',function(){ shareStart('screen'); });
+  if(md.getUserMedia){ opt('📷 뒷면 카메라',function(){ shareStart('camback'); }); opt('🤳 앞면 카메라',function(){ shareStart('camfront'); }); }
+  p.appendChild(el('div','hd','🎮 게임 화면 보내기 (새 탭에서 열려요)'));
+  SHGAMES.forEach(function(g){ opt(g[0],function(){ var u='https://frenchfries777.com/'+g[1]+'?cast='+encodeURIComponent(cur.id); var w=window.open(u,'_blank','noopener'); if(!w) toast('새 탭이 막혔어요. 팝업을 허용해 주세요'); }); });
+  tools.appendChild(p);
+}
 function shBtnPaint(){ if(!shBtn) return; shBtn.textContent=shStream?'⏹':'🖥'; shBtn.title=shStream?'화면 공유 끄기':'화면 공유'; shBtn.classList.toggle('on',!!shStream); }
 function shPaint(){
   var old=document.getElementById('shBar'); var ids=Object.keys(shWho);
   if(!ids.length||shView){ if(old) old.remove(); return; }
   var u=ids[0], w=shWho[u]; if(!old){ old=el('div','shbar'); old.id='shBar'; document.body.appendChild(old); } old.innerHTML='';
-  old.appendChild(el('span','','🖥 '+w.n+'님이 화면을 공유하고 있어요'));
+  old.appendChild(el('span','','🖥 '+w.n+(w.k==='cam'?'님이 카메라를 보내고 있어요':w.k==='game'?'님이 게임 화면을 보내고 있어요':'님이 화면을 공유하고 있어요')));
   var b=el('button','','보기'); b.type='button'; b.onclick=function(){ shareWatch(u); }; old.appendChild(b);
 }
 async function shareWatch(u){
