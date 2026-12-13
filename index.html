@@ -143,7 +143,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lnk .lnkb{display:flex;flex-direction:column;gap:8px;padding:4px 2px 8px}.lnk input{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px ui-monospace,monospace}
 .lnk .lnkr{display:flex;gap:6px;flex-wrap:wrap}.lnk button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-weight:700}.lnk button.ok{background:rgba(217,180,95,.2)}.lnk button.del{color:#e5484d}.lnk .hint{font-size:12px;color:var(--dim)}
 .row b .pin{font-size:11px;margin-left:4px}.empty.lerr{display:flex;flex-direction:column;align-items:center;gap:10px}.empty.lerr .new{width:auto}
-.top a.inst.sec{text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
 .tx.fold{max-height:22.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .foldb{display:block;margin-top:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.12);color:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .aisrc{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:12px}.aisrc a{color:#9fb4ff}
@@ -325,7 +324,7 @@ function start(){
 }
 function layout(){
   var app=el('div','app'); app.id='app';
-  app.innerHTML='<div class="side"><div class="top"><a class="home" href="https://frenchfries777.com/"><span class="fry">🍟</span><span>CHAT</span></a><span class="sp"></span><a class="inst sec" href="security/" title="2단계 인증 (로그인 보호)">🔐 보안</a><button type="button" class="inst" id="pushBtn" hidden>🔕 알림 꺼짐</button><button type="button" class="inst" id="instBtn" hidden>⬇ 앱 설치</button></div><div class="acct"><span data-ff-account data-ff-nohub></span></div>'+
+  app.innerHTML='<div class="side"><div class="top"><a class="home" href="https://frenchfries777.com/"><span class="fry">🍟</span><span>CHAT</span></a><span class="sp"></span><button type="button" class="inst" id="pushBtn" hidden>🔕 알림 꺼짐</button><button type="button" class="inst" id="instBtn" hidden>⬇ 앱 설치</button></div><div class="acct"><span data-ff-account data-ff-nohub></span></div>'+
    '<div class="tabs"><button data-t="chats" class="on">채팅</button><button data-t="friends">친구</button></div>'+
    '<div class="list" id="list"></div></div>'+
    '<div class="main" id="main"></div>';
