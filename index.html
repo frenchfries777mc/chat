@@ -27,7 +27,7 @@
   try{ fetch(SUB+'manifest.webmanifest',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j&&j.short_name==='FF Chat') location.replace(SUB+location.search.replace(/^\?/,'?')+location.hash); }).catch(function(){}); }catch(e){} })();
 </script>
 <script>(function(){ try{ var t0=Date.parse(document.lastModified); if(!t0) return; fetch(location.pathname,{method:'HEAD',cache:'no-store',credentials:'omit'}).then(function(r){ var lm=Date.parse(r.headers.get('last-modified')||''); if(lm&&lm-t0>2000){ var k='ffc-fresh-'+lm; if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); var u=new URL(location.href); u.searchParams.set('_',String(lm)); location.replace(u.toString()); } }).catch(function(){}); }catch(e){} })();</script>
-<script src="https://frenchfries777.com/games/ff-lang.js?v=20261212b"></script>
+<script src="https://frenchfries777.com/games/ff-lang.js?v=20261213l"></script>
 <script src="https://frenchfries777.com/games/ff-auth.js?v=20261204a"></script>
 <style>
 :root{--bg:#0f1014;--panel:#121317;--line:#24262d;--fry:#ffd54a;--text:#eceef2;--dim:#8f96a3;--mine:#ffd54a;--mineText:#1a1405;--other:#22242a;--s1:#1a1c21;--hov:#1d1f25;--h:100dvh}
@@ -377,6 +377,7 @@ html[data-ff-theme=light] .bar .tools .tb .tbi{background:#f3efe6}
 .hero h2{font-family:Inter,'Noto Sans KR',sans-serif;font-size:24px;letter-spacing:-.01em}
 .hero .tips span{border-color:var(--line);color:var(--dim);background:var(--s1)}
 .login button{background:var(--fry);color:#1a1405}
+html[data-ff-theme=light] .top #pushBtn.on,html[data-ff-theme=light] .top .fry,html[data-ff-theme=light] .hero .logo,html[data-ff-theme=light] .login button{background:#ffd54a}   /* light theme: gold text is darker so it reads on white, but a gold fill stays bright under its dark text */
 @media(max-width:760px){
   .ch .back{display:inline-flex}
   .bar{padding-left:10px;padding-right:10px}
