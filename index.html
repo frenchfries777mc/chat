@@ -268,7 +268,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 .bar .tools .tb.off{opacity:.45}
 /* ===== 새 디자인 (2026-12-13): 노랑은 내 말풍선·보내기·안 읽음에만, 테두리는 차분한 회색, 아이콘은 선 아이콘 ===== */
-.app{max-width:1280px;grid-template-columns:340px 1fr}
+@media(min-width:761px){.app{max-width:none;width:100%;margin:0;border-left:0;border-right:0;grid-template-columns:clamp(340px,24vw,420px) minmax(0,1fr)}}
+.top a.home,.top .inst,.top #pushBtn{white-space:nowrap}
 .side{background:var(--panel)}
 .ic{display:inline-block;flex:none;vertical-align:middle}
 .top{border-bottom:0;padding:14px 10px 8px 16px;gap:6px}
