@@ -257,6 +257,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .srow .st2{color:var(--fry);flex:none}.srow .sb2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.srow button{border:1px solid var(--line);background:none;border-radius:8px;padding:3px 8px;font-size:12px}
 .enote{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--text);font-size:13px;z-index:24;box-shadow:0 6px 18px rgba(0,0,0,.35)}.enote span{flex:1;min-width:0}.enote button{background:none;border:0;color:var(--dim);padding:0 4px}
 .shbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--fry);color:var(--text);font-size:14px;box-shadow:0 6px 24px #0008;max-width:calc(100vw - 20px)}.shbar button{background:var(--fry);color:#1c1405;border:0;border-radius:8px;padding:6px 12px;font-weight:700}
+.shself{position:fixed;right:12px;bottom:96px;z-index:35;width:min(260px,60vw);border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--fry);box-shadow:0 6px 24px #0008}.shself video{display:block;width:100%;max-height:170px;object-fit:contain;background:#000}.shsl{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--panel);color:var(--dim);font-size:11px}.shsl span{flex:1}.shsl button{background:none;border:0;color:var(--text);font-size:13px}
 .shview{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center}.shview video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}.shmsg{position:absolute;color:#fff;font-size:15px;padding:0 20px;text-align:center}.shx{position:absolute;top:12px;right:12px;background:#000a;color:#fff;border:1px solid #fff5;border-radius:10px;padding:8px 12px;font-size:14px}
 .bar .tools .tb.on{border-color:var(--fry)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;z-index:30}
@@ -720,7 +721,7 @@ function shareOpen(){
   shareStop(true); shareClose();
   if(shCh){ try{ sb.removeChannel(shCh); }catch(e){} shCh=null; } shRid=rid; shWho={}; shPaint(); if(!rid||cur.news) return;
   try{ shCh=sb.channel('share-'+rid,{config:{broadcast:{self:false}}})
-    .on('broadcast',{event:'start'},function(m){ var d=m&&m.payload; if(!d||!d.u||d.u===me.id||!d.p) return; shWho[d.u]={n:d.n||'친구',p:d.p,k:d.k||''}; shPaint(); })
+    .on('broadcast',{event:'start'},function(m){ var d=m&&m.payload; if(!d||!d.u||!d.p||(d.u===me.id&&d.k!=='game')) return; shWho[d.u]={n:d.n||'친구',p:d.p,k:d.k||''}; shPaint(); })
     .on('broadcast',{event:'stop'},function(m){ var d=m&&m.payload; if(!d||!d.u) return; delete shWho[d.u]; if(shView&&shView.u===d.u) shareClose(); shPaint(); })
     .on('broadcast',{event:'who'},function(){ if(shPeer&&shStream&&shPeer.id) shSend('start',{u:me.id,n:names[me.id]||'친구',p:shPeer.id,k:shKind}); })
     .subscribe(function(st){ if(st==='SUBSCRIBED') shSend('who',{u:me.id}); }); }catch(e){ shCh=null; }
@@ -738,7 +739,7 @@ async function shareStart(kind){
   pe.on('open',function(id){ if(shPeer!==pe||!shCh) return; shSend('start',{u:me.id,n:names[me.id]||'친구',p:id,k:shKind}); });
   pe.on('connection',function(c){ c.on('open',function(){ if(shPeer!==pe||!shStream) return; shCalls=shCalls.filter(function(x){ return x.open; }); if(shCalls.length>=SHMAX){ try{ c.close(); }catch(e){} return; } try{ var cl=pe.call(c.peer,shStream); shCalls.push(cl); }catch(e){} }); });
   pe.on('error',function(){ if(shPeer===pe&&!pe.id){ shareStop(); toast('연결 서버에 닿지 못했어요'); } });
-  shBtnPaint(); toast('화면 공유를 시작했어요');
+  shBtnPaint(); shSelf(); toast('화면 공유를 시작했어요');
 }
 function shareStop(quiet){
   var had=!!shStream;
@@ -746,7 +747,7 @@ function shareStop(quiet){
   shCalls.forEach(function(c){ try{ c.close(); }catch(e){} }); shCalls=[];
   if(shPeer){ try{ shPeer.destroy(); }catch(e){} shPeer=null; }
   if(had) shSend('stop',{u:me.id});
-  shBtnPaint(); if(had&&!quiet) toast('화면 공유를 멈췄어요');
+  shSelfOff(); shBtnPaint(); if(had&&!quiet) toast('화면 공유를 멈췄어요');
 }
 /* 게임 화면 보내기 목록은 FF_REG(게임 전체 목록)에서 와요: play 주소가 있으면 그 주소, 없으면 게임 사이트 주소. 새 게임이 목록에 들어가면 자동으로 나와요 */
 function shGames(){ var o=[]; (Array.isArray(window.FF_REG)?window.FF_REG:[]).forEach(function(e){ if(!e||!e.id||e.hub||!GAMES[e.id]) return; o.push([GAMES[e.id],e.play||GSITE[e.id]]); }); return o; }
@@ -760,12 +761,20 @@ function sharePanel(tools){
   shGames().forEach(function(g){ opt(g[0],function(){ var u=g[1]+(g[1].indexOf('?')<0?'?':'&')+'cast='+encodeURIComponent(cur.id); var w=window.open(u,'_blank','noopener'); if(!w) toast('새 탭이 막혔어요. 팝업을 허용해 주세요'); }); });
   tools.appendChild(p);
 }
+function shSelf(){
+  shSelfOff(); if(!shStream) return;
+  var d=el('div','shself'); d.id='shSelf'; var v=el('video'); v.autoplay=true; v.muted=true; v.playsInline=true; v.srcObject=shStream; d.appendChild(v);
+  var bar=el('div','shsl'); bar.appendChild(el('span','','내가 보내는 화면 (다른 사람에게 이렇게 보여요)'));
+  var x=el('button','','✕'); x.type='button'; x.title='미리보기 닫기 (공유는 계속돼요)'; x.onclick=function(){ shSelfOff(); }; bar.appendChild(x); d.appendChild(bar);
+  document.body.appendChild(d); var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){});
+}
+function shSelfOff(){ var d=document.getElementById('shSelf'); if(d) d.remove(); }
 function shBtnPaint(){ if(!shBtn) return; var si=$('.tbi',shBtn); if(si) si.innerHTML=ico(shStream?'stop':'screen',21); else shBtn.textContent=shStream?'⏹':'🖥'; shBtn.title=shStream?'화면 공유 끄기':'화면 공유'; shBtn.classList.toggle('on',!!shStream); }
 function shPaint(){
   var old=document.getElementById('shBar'); var ids=Object.keys(shWho);
   if(!ids.length||shView){ if(old) old.remove(); return; }
   var u=ids[0], w=shWho[u]; if(!old){ old=el('div','shbar'); old.id='shBar'; document.body.appendChild(old); } old.innerHTML='';
-  old.appendChild(el('span','','🖥 '+w.n+(w.k==='cam'?'님이 카메라를 보내고 있어요':w.k==='game'?'님이 게임 화면을 보내고 있어요':'님이 화면을 공유하고 있어요')));
+  old.appendChild(el('span','',(u===me.id?'🖥 내가 보내는 게임 화면을 볼 수 있어요':'🖥 '+w.n+(w.k==='cam'?'님이 카메라를 보내고 있어요':w.k==='game'?'님이 게임 화면을 보내고 있어요':'님이 화면을 공유하고 있어요'))));
   var b=el('button','','보기'); b.type='button'; b.onclick=function(){ shareWatch(u); }; old.appendChild(b);
 }
 async function shareWatch(u){
