@@ -257,7 +257,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .srow .st2{color:var(--fry);flex:none}.srow .sb2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.srow button{border:1px solid var(--line);background:none;border-radius:8px;padding:3px 8px;font-size:12px}
 .enote{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--text);font-size:13px;z-index:24;box-shadow:0 6px 18px rgba(0,0,0,.35)}.enote span{flex:1;min-width:0}.enote button{background:none;border:0;color:var(--dim);padding:0 4px}
 .shbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--fry);color:var(--text);font-size:14px;box-shadow:0 6px 24px #0008;max-width:calc(100vw - 20px)}.shbar button{background:var(--fry);color:#1c1405;border:0;border-radius:8px;padding:6px 12px;font-weight:700}
-.shself{position:fixed;right:12px;bottom:96px;z-index:35;width:min(260px,60vw);border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--fry);box-shadow:0 6px 24px #0008}.shself video{display:block;width:100%;max-height:170px;object-fit:contain;background:#000}.shsl{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--panel);color:var(--dim);font-size:11px}.shsl span{flex:1}.shsl button{background:none;border:0;color:var(--text);font-size:13px}
+.shview.mini{inset:auto 12px 96px auto;width:min(360px,80vw);height:auto;aspect-ratio:16/10;border-radius:12px;border:1px solid var(--fry);overflow:hidden;z-index:35}.shview.mini video{object-fit:contain}.shbig{position:absolute;top:8px;left:8px;background:#000a;color:#fff;border:1px solid #fff5;border-radius:10px;padding:6px 10px;font-size:13px}.shview.mini .shx{top:8px;right:8px;padding:6px 10px;font-size:13px}
+.shself{position:fixed;right:12px;bottom:96px;z-index:35;width:min(360px,80vw);border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--fry);box-shadow:0 6px 24px #0008}.shself video{display:block;width:100%;max-height:240px;object-fit:contain;background:#000}.shsl{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--panel);color:var(--dim);font-size:11px}.shsl span{flex:1}.shsl button{background:none;border:0;color:var(--text);font-size:13px}
 .shview{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center}.shview video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}.shmsg{position:absolute;color:#fff;font-size:15px;padding:0 20px;text-align:center}.shx{position:absolute;top:12px;right:12px;background:#000a;color:#fff;border:1px solid #fff5;border-radius:10px;padding:8px 12px;font-size:14px}
 .bar .tools .tb.on{border-color:var(--fry)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;z-index:30}
@@ -721,7 +722,7 @@ function shareOpen(){
   shareStop(true); shareClose();
   if(shCh){ try{ sb.removeChannel(shCh); }catch(e){} shCh=null; } shRid=rid; shWho={}; shPaint(); if(!rid||cur.news) return;
   try{ shCh=sb.channel('share-'+rid,{config:{broadcast:{self:false}}})
-    .on('broadcast',{event:'start'},function(m){ var d=m&&m.payload; if(!d||!d.u||!d.p||(d.u===me.id&&d.k!=='game')) return; shWho[d.u]={n:d.n||'친구',p:d.p,k:d.k||''}; shPaint(); })
+    .on('broadcast',{event:'start'},function(m){ var d=m&&m.payload; if(!d||!d.u||!d.p||(d.u===me.id&&d.k!=='game')) return; shWho[d.u]={n:d.n||'친구',p:d.p,k:d.k||''}; shPaint(); if(d.u===me.id&&!shView) shareWatch(d.u); })   // 내가 보내는 게임 화면은 누르지 않아도 바로 창으로 떠요
     .on('broadcast',{event:'stop'},function(m){ var d=m&&m.payload; if(!d||!d.u) return; delete shWho[d.u]; if(shView&&shView.u===d.u) shareClose(); shPaint(); })
     .on('broadcast',{event:'who'},function(){ if(shPeer&&shStream&&shPeer.id) shSend('start',{u:me.id,n:names[me.id]||'친구',p:shPeer.id,k:shKind}); })
     .subscribe(function(st){ if(st==='SUBSCRIBED') shSend('who',{u:me.id}); }); }catch(e){ shCh=null; }
@@ -780,9 +781,11 @@ function shPaint(){
 async function shareWatch(u){
   var w=shWho[u]; if(!w) return; try{ await shLoad(); }catch(e){ toast('화면 공유 도구를 불러오지 못했어요'); return; }
   shareClose();
-  var ov=el('div','shview'); ov.id='shView'; var v=el('video'); v.autoplay=true; v.playsInline=true; v.controls=true; ov.appendChild(v);
+  var mine=(u===me.id), ov=el('div','shview'+(mine?' mini':'')); ov.id='shView'; var v=el('video'); v.autoplay=true; v.playsInline=true; v.controls=true; ov.appendChild(v);
   var msg=el('div','shmsg','연결하는 중…'); ov.appendChild(msg);
-  var x=el('button','shx','✕ 닫기'); x.type='button'; x.onclick=shareClose; ov.appendChild(x); document.body.appendChild(ov);
+  var x=el('button','shx','✕ 닫기'); x.type='button'; x.onclick=shareClose; ov.appendChild(x);
+  if(mine){ var bg=el('button','shbig','⤢ 크게'); bg.type='button'; bg.onclick=function(){ var m=ov.classList.toggle('mini'); bg.textContent=m?'⤢ 크게':'⤡ 작게'; }; ov.appendChild(bg); }
+  document.body.appendChild(ov);
   var pe=new Peer(), got=false, tm=setTimeout(function(){ if(!got){ msg.textContent='연결하지 못했어요. 공유하는 사람의 네트워크가 막혀 있을 수 있어요.'; } },12000);
   shView={u:u,peer:pe,ov:ov,tm:tm};
   pe.on('open',function(){ try{ var c=pe.connect(w.p); c.on('error',function(){}); }catch(e){} });
