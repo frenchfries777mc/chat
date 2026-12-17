@@ -40,7 +40,7 @@ footer{color:var(--dim);font-size:12px;text-align:center}
   function why(e){ var m=String(e&&e.message||''); for(var k in ERR) if(m.indexOf(k)>=0) return ERR[k]; return '지금은 인증할 수 없어요. 잠시 뒤에 다시 해 주세요.'; }
 
 
-  /* 이 브라우저 표식: 한 번 인증하면 30일 동안 다시 묻지 않아요 (서버가 해시로만 저장) */
+  /* 이 브라우저 표식: 한 번 인증하면 해제하기 전까지 다시 묻지 않아요 (서버가 해시로만 저장) */
   function trustTok(){ try{ var t=localStorage.getItem('ff_tal_tr'); if(!/^[0-9a-f]{32}$/.test(t||'')){ var a=new Uint8Array(16); crypto.getRandomValues(a); t=Array.prototype.map.call(a,function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); localStorage.setItem('ff_tal_tr',t); } return t; }catch(e){ return ''; } }
   /* 이미 믿는 브라우저면 코드 없이 바로 이동. 아니면 false */
   async function quick(sb){
