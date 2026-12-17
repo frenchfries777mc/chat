@@ -30,8 +30,20 @@ Deno.serve(async (req: Request) => {
     const b = await req.json().catch(() => ({}));
     const host = String(b?.host || "");
     if (b?.mode !== "tal" || !TAL.has(host)) return json(o, { error: "mode" }, 400);
-    const { data: ok, error: e0 } = await admin.rpc("ff_tal_consume", { u: u.user.id, h: host });
-    if (e0 || ok !== true) return json(o, { error: "code" }, 403);
+    // 이미 인증한 브라우저(30일): 같은 사람이 전에 코드를 맞힌 브라우저면 코드를 다시 묻지 않아요
+    const tr = String(b?.trust || "");
+    const hash = async (x: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)))).map((c) => c.toString(16).padStart(2, "0")).join("");
+    const okTr = /^[0-9a-f]{32,64}$/.test(tr);
+    let trusted = false;
+    if (okTr) {
+      const { data: t } = await admin.rpc("ff_tal_trust_ok", { u: u.user.id, h: await hash(tr) });
+      trusted = t === true;
+    }
+    if (!trusted) {
+      const { data: ok, error: e0 } = await admin.rpc("ff_tal_consume", { u: u.user.id, h: host });
+      if (e0 || ok !== true) return json(o, { error: "code" }, 403);
+      if (okTr) await admin.rpc("ff_tal_trust_add", { u: u.user.id, h: await hash(tr) }); // SQL이 아직 없으면 조용히 건너뜀
+    }
   }
   const { data: l, error: e2 } = await admin.auth.admin.generateLink({ type: "magiclink", email: u.user.email });
   const t = l?.properties?.hashed_token;

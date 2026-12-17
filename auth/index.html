@@ -40,12 +40,27 @@ footer{color:var(--dim);font-size:12px;text-align:center}
   function why(e){ var m=String(e&&e.message||''); for(var k in ERR) if(m.indexOf(k)>=0) return ERR[k]; return '지금은 인증할 수 없어요. 잠시 뒤에 다시 해 주세요.'; }
 
 
+  /* 이 브라우저 표식: 한 번 인증하면 30일 동안 다시 묻지 않아요 (서버가 해시로만 저장) */
+  function trustTok(){ try{ var t=localStorage.getItem('ff_tal_tr'); if(!/^[0-9a-f]{32}$/.test(t||'')){ var a=new Uint8Array(16); crypto.getRandomValues(a); t=Array.prototype.map.call(a,function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); localStorage.setItem('ff_tal_tr',t); } return t; }catch(e){ return ''; } }
+  /* 이미 믿는 브라우저면 코드 없이 바로 이동. 아니면 false */
+  async function quick(sb){
+    var t=''; try{ t=localStorage.getItem('ff_tal_tr')||''; }catch(e){}
+    if(!/^[0-9a-f]{32}$/.test(t)) return false;
+    try{
+      var s=(await sb.auth.getSession()).data.session;
+      var f=await fetch(sb.supabaseUrl+'/functions/v1/dynamic-action',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({mode:'tal',host:host,trust:t})});
+      var j=f.ok?await f.json():null; if(!j||!j.t) return false;
+      show(el('h1','','이동 중…'),el('p','','이 브라우저는 이미 인증했어요.'));
+      location.replace(dest.origin+dest.pathname+dest.search+'#ffsso='+encodeURIComponent(j.t)+'&st='+st); return true;
+    }catch(e){ return false; }
+  }
+
   /* 인증을 마친 뒤: 서버에서 로그인표를 받아 Taloric로 돌려보내요 */
   async function arrive(sb,mm){
     mm.className='msg ok'; mm.textContent='확인됐어요. 이동 중…';
     try{
       var s=(await sb.auth.getSession()).data.session;
-      var f=await fetch(sb.supabaseUrl+'/functions/v1/dynamic-action',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({mode:'tal',host:host})});
+      var f=await fetch(sb.supabaseUrl+'/functions/v1/dynamic-action',{method:'POST',headers:{Authorization:'Bearer '+s.access_token,apikey:sb.supabaseKey,'content-type':'application/json'},body:JSON.stringify({mode:'tal',host:host,trust:trustTok()})});
       var j=f.ok?await f.json():null; if(!j||!j.t) throw 0;
       location.replace(dest.origin+dest.pathname+dest.search+'#ffsso='+encodeURIComponent(j.t)+'&st='+st);
     }catch(e){ mm.className='msg'; mm.textContent='이동하지 못했어요. 처음부터 다시 해 주세요.'; }
@@ -112,6 +127,7 @@ footer{color:var(--dim);font-size:12px;text-align:center}
       if(!sb) return bad('연결할 수 없어요. 새로고침해 주세요.');
       if(!me){ var b=el('button','','로그인'); b.onclick=function(){ FFAuth.openLogin('in'); }; return show(el('h1','','먼저 로그인해 주세요'),el('p','',''),b); }
       var info={mode:'chat'}; try{ var r=await sb.rpc('ff_tal_methods'); if(r&&r.data) info=r.data; }catch(e){}
+      if(await quick(sb)) return;
       var m=info.mode;
       if(!METHODS[m]) return bad('이 계정의 인증 방법을 아직 지원하지 않아요.');
       METHODS[m](sb,me,info);
