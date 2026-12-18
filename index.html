@@ -139,7 +139,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .b.ai{background:linear-gradient(135deg,rgba(120,140,255,.18),rgba(217,180,95,.12));border:1px solid rgba(140,160,255,.35)}
 .m.me .b.ai{color:var(--text)}
 .aih{font-size:12px;font-weight:700;color:#9fb4ff;margin-bottom:4px}
-.tx{white-space:pre-wrap}
+.tx{white-space:pre-wrap}.mnt{color:#7cc4ff;font-weight:700;background:rgba(124,196,255,.12);border-radius:5px;padding:0 3px}.mnt.me{color:var(--fry);background:rgba(255,213,74,.2)}.b.mnme{box-shadow:0 0 0 2px rgba(255,213,74,.55)}.mnp{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.4);padding:6px;min-width:190px;max-width:min(320px,92vw);max-height:min(260px,40vh);overflow-y:auto}.mnp button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;color:var(--text);font:inherit;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:left}.mnp button.on,.mnp button:hover{background:var(--hov)}.mnp small{color:var(--dim);margin-left:auto}
 .lnk .lnkb{display:flex;flex-direction:column;gap:8px;padding:4px 2px 8px}.lnk input{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px ui-monospace,monospace}
 .lnk .lnkr{display:flex;gap:6px;flex-wrap:wrap}.lnk button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-weight:700}.lnk button.ok{background:rgba(217,180,95,.2)}.lnk button.del{color:#e5484d}.lnk .hint{font-size:12px;color:var(--dim)}
 .row b .pin{font-size:11px;margin-left:4px}.empty.lerr{display:flex;flex-direction:column;align-items:center;gap:10px}.empty.lerr .new{width:auto}
@@ -618,6 +618,23 @@ function paintMain(){
   main.ondragleave=function(e){ if(e.target===main||!main.contains(e.relatedTarget)) main.classList.remove('drop'); };
   main.ondrop=function(e){ main.classList.remove('drop'); if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){ e.preventDefault(); addPend(e.dataTransfer.files); } };
   ta.onkeydown=function(e){ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); go(); } };
+  /* @ 를 치면 이 방 사람 목록이 떠요 */
+  (function(){ var pop=null, items=[], sel=0, at=-1;
+    function close(){ if(pop){ pop.remove(); pop=null; } items=[]; at=-1; }
+    function pick(i){ var it=items[i]; if(!it) return; var v=ta.value, c=ta.selectionStart; ta.value=v.slice(0,at)+'@'+it.name+' '+v.slice(c); var pos=at+it.name.length+2; close(); ta.focus(); ta.setSelectionRange(pos,pos); ta.dispatchEvent(new Event('input')); }
+    function paint(){ if(!pop){ pop=el('div','mnp'); document.body.appendChild(pop); } pop.innerHTML='';
+      items.forEach(function(it,i){ var b=el('button',i===sel?'on':''); b.type='button'; b.appendChild(el('span','',it.name)); if(it.sub) b.appendChild(el('small','',it.sub)); b.onmousedown=function(e){ e.preventDefault(); pick(i); }; pop.appendChild(b); });
+      var r=ta.getBoundingClientRect(); pop.style.left=Math.max(8,r.left)+'px'; pop.style.bottom=(window.innerHeight-r.top+6)+'px'; }
+    async function upd(){ var c=ta.selectionStart, m=/(^|\s)@([^\s@]{0,16})$/.exec(ta.value.slice(0,c)); if(!m||!cur){ close(); return; }
+      at=c-m[2].length-1; var q=m[2].toLowerCase(); try{ await nameOf(cur.members); }catch(e){}
+      var all=[]; if(V2) all.push({name:'Taloric',sub:'AI'}); cur.members.forEach(function(u){ if(u!==me.id&&names[u]) all.push({name:names[u]}); });
+      items=all.filter(function(x){ return !q||x.name.toLowerCase().indexOf(q)>=0; }).slice(0,8); sel=0; if(!items.length){ close(); return; } paint(); }
+    ta.addEventListener('input',upd); ta.addEventListener('click',upd); ta.addEventListener('blur',function(){ setTimeout(close,120); });
+    ta.addEventListener('keydown',function(e){ if(!pop||!items.length||e.isComposing) return;
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); e.stopImmediatePropagation(); sel=(sel+(e.key==='ArrowDown'?1:items.length-1))%items.length; paint(); }
+      else if(e.key==='Enter'||e.key==='Tab'){ e.preventDefault(); e.stopImmediatePropagation(); pick(sel); }
+      else if(e.key==='Escape'){ e.preventDefault(); close(); } },true);
+  })();
   async function go(){ var v=ta.value.trim(); if(!cur||(!v&&!pend.length&&!pendSt)) return; if(go.busy) return; go.busy=true;
     try{ if(pend.length){ var ok=await sendPend(); if(!ok){ return; } if(!v&&!pendSt){ send.disabled=true; return; } } } finally{ go.busy=false; }
     if(pendSt){ var st=pendSt; pendSt=null; paintStBar(); ta.value=''; send.disabled=true; ta.style.height='auto'; var sm=Object.assign({},st.meta); if(v) sm.t=v.slice(0,1000); if(replyTo&&V2) sm.reply=replyTo; replyTo=null; paintReplyBar(); dsave(''); var sr=await sendKind('sticker','(스티커) '+st.name+(v?' '+v:''),sm); if(!sr){ pendSt=st; paintStBar(); ta.value=v; dsave(v); send.disabled=false; } return; }
@@ -812,6 +829,7 @@ setInterval(function(){ if(Object.keys(typers).length) typePaint(); },1000);
 function subscribe(){
   chan=sb.channel('ffc-'+me.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'ffc_msgs'},async function(p){
     var m=p.new; if(!m) return;
+    if(m.user_id!==me.id&&(!m.kind||m.kind==='text')&&mntMe(m.body)){ try{ await nameOf([m.user_id]); }catch(e){} if(!cur||m.room_id!==cur.id||document.hidden) toast('📣 '+(names[m.user_id]||'누군가')+'님이 나를 언급했어요: '+String(m.body).slice(0,40)); }
     if(cur&&m.room_id===cur.id){ await nameOf([m.user_id]); add(m); if(m.kind==='sys') reloadCur(); return; }
     var rm=rooms.find(function(x){return x.id===m.room_id;});
     if(!rm){ await loadRooms(); paintList(); return; }
@@ -1232,9 +1250,15 @@ async function sendKind(kind,body,meta){
 }
 
 /* ---------- 메시지 그리기 ---------- */
+/* @멘션: 이 방 사람 이름과 Taloric만 강조해요. 이름은 닉네임 그대로예요 */
+function mntRe(){ var a=['Taloric','탈로릭']; if(cur&&cur.members) cur.members.forEach(function(u){ if(names[u]) a.push(names[u]); });
+  a=a.filter(function(x,i){ return x&&a.indexOf(x)===i; }).sort(function(x,y){ return y.length-x.length; });
+  return new RegExp('@('+a.map(function(x){ return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }).join('|')+')(?![A-Za-z0-9_가-힣])','g'); }
+function mntMe(text){ if(!me||!names[me.id]||!text) return false; var i=-1, n='@'+names[me.id]; while((i=text.indexOf(n,i+1))>=0){ if(!/[A-Za-z0-9_가-힣]/.test(text.charAt(i+n.length)||' ')) return true; } return false; }
+function mntText(box,t){ var re=mntRe(), i=0, m; while((m=re.exec(t))){ if(m.index>i) box.appendChild(document.createTextNode(t.slice(i,m.index))); var sp=el('span','mnt'+((me&&names[me.id]&&m[1]===names[me.id])?' me':''),m[0]); box.appendChild(sp); i=m.index+m[0].length; } if(i<t.length) box.appendChild(document.createTextNode(t.slice(i))); }
 function linkify(text,box){
-  var re=/https?:\/\/[^\s<>"']+/gi, i=0, m; while((m=re.exec(text))){ if(m.index>i) box.appendChild(document.createTextNode(text.slice(i,m.index))); var a=el('a','',m[0]); a.href=m[0]; a.target='_blank'; a.rel='noopener'; box.appendChild(a); i=m.index+m[0].length; }
-  if(i<text.length) box.appendChild(document.createTextNode(text.slice(i)));
+  var re=/https?:\/\/[^\s<>"']+/gi, i=0, m; while((m=re.exec(text))){ if(m.index>i) mntText(box,text.slice(i,m.index)); var a=el('a','',m[0]); a.href=m[0]; a.target='_blank'; a.rel='noopener'; box.appendChild(a); i=m.index+m[0].length; }
+  if(i<text.length) mntText(box,text.slice(i));
 }
 function renderBody(m){
   var k=V2&&m.kind||'text', meta=m.meta||{};
@@ -1247,7 +1271,7 @@ function renderBody(m){
   if(k==='bracket'){ var o=el('div','b'); o.textContent='🏆 (없어진 대진표)'; return o; }
   var b=el('div','b'+(k==='ai'?' ai':''));
   if(k==='ai'){ var h=el('div','aih'); h.textContent='🤖 '+aiName(meta.model)+(meta.by?' · '+(names[meta.by]||'')+'님이 불렀어요':''); b.appendChild(h); }
-  var tx=el('div','tx'); linkify(m.body,tx); b.appendChild(tx);
+  var tx=el('div','tx'); linkify(m.body,tx); b.appendChild(tx); if(m.user_id!==(me&&me.id)&&mntMe(m.body)) b.classList.add('mnme');
   if(k==='ai'&&meta.src&&meta.src.length){ var sr=el('div','aisrc'); meta.src.forEach(function(x){ if(!/^https:\/\/(([a-z0-9-]+\.)*frenchfries777\.com|ko\.wikipedia\.org)\//i.test(String(x.u))) return; var a=el('a','',x.t||x.u); a.href=x.u; a.target='_blank'; a.rel='noopener'; sr.appendChild(a); }); if(sr.childNodes.length) b.appendChild(sr); }
   foldBox(m,b,tx); trBox(m,b);
   /* 글에 사진이 붙은 메시지(업데이트 소식 등): 글 아래에 사진을 보여줘요 */
