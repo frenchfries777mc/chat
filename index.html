@@ -1385,10 +1385,9 @@ function resultCard(d){
 
 /* ---------- 🤖 Taloric: Tools와 같은 방식으로 Taloric 서버(/site/ask)에 물어요. 로그인했으면 계정 한도로, 아니면 무료 모델로 답해요 ---------- */
 var TAPI='https://taloric-knowledge.frenchfries777mc.workers.dev';
-var AIOLD={premus:'프레무스',lectus:'렉투스',tarius:'타리우스'};   // 예전 대화에 남아 있는 AI 이름 (보여주기만 해요)
-var AIRE=/^@(taloric|탈로릭|프레무스|렉투스|타리우스|premus|lectus|tarius)(?![A-Za-z0-9_가-힣])\s*/i;
-function aiKey(w){ return 'taloric'; }   // 예전 이름으로 불러도 이제는 Taloric이 답해요
-function aiName(k){ return k==='taloric'?'Taloric':(AIOLD[k]||'AI'); }
+var AIRE=/^@(taloric|탈로릭)(?![A-Za-z0-9_가-힣])\s*/i;
+function aiKey(w){ return 'taloric'; }
+function aiName(k){ return 'Taloric'; }
 function loadScript(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 var TERR={daily_limit:'오늘 Taloric을 쓸 수 있는 양을 다 썼어요. 내일 다시 불러 주세요.',rate_limited:'요청이 너무 많아요. 조금 뒤에 다시 불러 주세요.',big:'질문이 너무 길어요. 줄여서 다시 불러 주세요.',net:'인터넷 연결이 끊겼어요.'};
 async function talToken(){ try{ var s=await sb.auth.getSession(); return (s&&s.data&&s.data.session&&s.data.session.access_token)||''; }catch(e){ return ''; } }
