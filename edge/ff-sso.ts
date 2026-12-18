@@ -34,8 +34,9 @@ Deno.serve(async (req: Request) => {
     const tr = String(b?.trust || "");
     const hash = async (x: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)))).map((c) => c.toString(16).padStart(2, "0")).join("");
     const okTr = /^[0-9a-f]{32,64}$/.test(tr);
-    let trusted = false;
-    if (okTr) {
+    // 허브에서 이미 로그인한 사람(유효한 로그인 표를 들고 옴)은 코드를 다시 묻지 않아요
+    let trusted = b?.login === true;
+    if (okTr && !trusted) {
       const { data: t } = await admin.rpc("ff_tal_trust_ok", { u: u.user.id, h: await hash(tr) });
       trusted = t === true;
     }
