@@ -829,7 +829,6 @@ setInterval(function(){ if(Object.keys(typers).length) typePaint(); },1000);
 function subscribe(){
   chan=sb.channel('ffc-'+me.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'ffc_msgs'},async function(p){
     var m=p.new; if(!m) return;
-    if(m.user_id!==me.id&&(!m.kind||m.kind==='text')&&mntMe(m.body)){ try{ await nameOf([m.user_id]); }catch(e){} if(!cur||m.room_id!==cur.id||document.hidden) toast('📣 '+(names[m.user_id]||'누군가')+'님이 나를 언급했어요: '+String(m.body).slice(0,40)); }
     if(cur&&m.room_id===cur.id){ await nameOf([m.user_id]); add(m); if(m.kind==='sys') reloadCur(); return; }
     var rm=rooms.find(function(x){return x.id===m.room_id;});
     if(!rm){ await loadRooms(); paintList(); return; }
