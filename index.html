@@ -278,7 +278,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top a.home{font-family:Inter,'Noto Sans KR',sans-serif;font-size:17px;letter-spacing:-.01em;gap:10px}
 .top .fry{width:32px;height:32px;border-radius:10px;background:var(--fry);color:#1a1405}
 .top .inst{border:1px solid var(--line);color:var(--dim);font-weight:500;padding:5px 10px}
-.top #pushBtn.on{background:var(--s1);color:var(--text)}
+.top #pushBtn.on{background:none;color:var(--fry)}.top .inst{width:36px;height:36px;padding:0;border:0;border-radius:10px;background:none;color:var(--dim)}.top .inst:hover{background:var(--hov);color:var(--text)}.top #pushBtn{margin-right:0}.top #pushBtn.blk{color:#ff7b7b}.top .inst[hidden]{display:none}.top .home{min-width:0;flex:0 1 auto}.top .home span:last-child{overflow:hidden;text-overflow:ellipsis}
 .ibtn{width:36px;height:36px;flex:none;border:0;border-radius:10px;background:none;color:var(--dim);display:inline-flex;align-items:center;justify-content:center;padding:0}
 .ibtn:hover{background:var(--hov);color:var(--text)}
 .acct{order:9;border-bottom:0;border-top:1px solid var(--line);background:none;padding:10px 14px;gap:6px}
@@ -380,7 +380,7 @@ html[data-ff-theme=light] .bar .tools .tb .tbi{background:#f3efe6}
 .hero h2{font-family:Inter,'Noto Sans KR',sans-serif;font-size:24px;letter-spacing:-.01em}
 .hero .tips span{border-color:var(--line);color:var(--dim);background:var(--s1)}
 .login button{background:var(--fry);color:#1a1405}
-html[data-ff-theme=light] .top #pushBtn.on,html[data-ff-theme=light] .top .fry,html[data-ff-theme=light] .hero .logo,html[data-ff-theme=light] .login button{background:#ffd54a}   /* light theme: gold text is darker so it reads on white, but a gold fill stays bright under its dark text */
+html[data-ff-theme=light] .top .fry,html[data-ff-theme=light] .hero .logo,html[data-ff-theme=light] .login button{background:#ffd54a}   /* light theme: gold text is darker so it reads on white, but a gold fill stays bright under its dark text */
 @media(max-width:760px){
   .ch .back{display:inline-flex}
   .bar{padding-left:10px;padding-right:10px}
@@ -412,7 +412,7 @@ var ICO={search:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4',plus:'M12 5v14
   coin:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4',users:'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6',
   pin:'M9 4h6l-1 5 3 3H7l3-3zM12 12v8',mega:'M3 10v4h4l7 4V6L7 10zM18 9a4 4 0 0 1 0 6',wall:'M4 4h16v16H4zM4 15l5-5 5 5M14 13l2-2 4 4',bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   belloff:'M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l2 2H8M10 21h4M3 3l18 18',door:'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',edit:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
-  gear:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',fries:'M7 9l1 11h8l1-11M8 9V4M11 9V3M14 9V4M17 9V5'};
+  download:'M12 4v11M7.500 11L12 15.500 16.500 11M5 20h14',gear:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',fries:'M7 9l1 11h8l1-11M8 9V4M11 9V3M14 9V4M17 9V5'};
 function ico(k,sz){ var w=k==='more'?3:(k==='fries'?2.2:1.8); return '<svg class="ic" width="'+(sz||20)+'" height="'+(sz||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(ICO[k]||'')+'"/></svg>'; }
 function mitem(k,t,cls){ var b=el('button',cls||''); b.type='button'; b.innerHTML=ico(k,18); b.appendChild(document.createTextNode(t)); return b; }
 function toast(s){ var t=el('div','toast',s); document.body.appendChild(t); setTimeout(function(){t.remove();},2200); }
@@ -455,7 +455,7 @@ function start(){
 }
 function layout(){
   var app=el('div','app'); app.id='app';
-  app.innerHTML='<div class="side"><div class="top"><a class="home" href="https://frenchfries777.com/"><span class="fry">'+ico('fries',18)+'</span><span>FF Chat</span></a><span class="sp"></span><button type="button" class="inst" id="pushBtn" hidden>🔕 알림 꺼짐</button><button type="button" class="inst" id="instBtn" hidden>⬇ 앱 설치</button><button type="button" class="ibtn" id="newBtn" title="그룹 채팅 만들기" aria-label="그룹 채팅 만들기">'+ico('edit')+'</button></div><div class="acct"><span data-ff-account data-ff-nohub></span><a class="ibtn gear" href="https://frenchfries777.com/settings/" title="계정 설정 (보안 포함)" aria-label="계정 설정">'+ico('gear')+'</a></div>'+
+  app.innerHTML='<div class="side"><div class="top"><a class="home" href="https://frenchfries777.com/"><span class="fry">'+ico('fries',18)+'</span><span>FF Chat</span></a><span class="sp"></span><button type="button" class="ibtn inst" id="pushBtn" hidden title="알림 꺼짐" aria-label="알림 꺼짐">'+ico('belloff')+'</button><button type="button" class="ibtn inst" id="instBtn" hidden title="앱 설치" aria-label="앱 설치">'+ico('download')+'</button><button type="button" class="ibtn" id="newBtn" title="그룹 채팅 만들기" aria-label="그룹 채팅 만들기">'+ico('edit')+'</button></div><div class="acct"><span data-ff-account data-ff-nohub></span><a class="ibtn gear" href="https://frenchfries777.com/settings/" title="계정 설정 (보안 포함)" aria-label="계정 설정">'+ico('gear')+'</a></div>'+
    '<label class="srch">'+ico('search',18)+'<input type="search" id="lq" placeholder="대화, 친구 검색" aria-label="대화, 친구 검색" autocomplete="off"></label>'+
    '<div class="tabs"><button data-t="chats" class="on">채팅</button><button data-t="friends">친구</button></div>'+
    '<div class="chips" id="chips"></div><div class="list" id="list"></div></div>'+
@@ -1865,7 +1865,7 @@ try{ if('serviceWorker' in navigator && /(^|\.)frenchfries777\.com$/.test(locati
 var PUSHFN='https://kebsbuvuutilitwlvxzv.supabase.co/functions/v1/ff-chat-push', pushOn=false, pushInit=false, pushBusy=false;
 function pushOk(){ return ('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window); }
 function pushPaint(){ var b=document.getElementById('pushBtn'); if(!b) return;
-  var need=instIOS()&&!instStandalone(); b.hidden=!(me&&(pushOk()||need)); var blk=!pushOn&&pushOk()&&Notification.permission==='denied', tx=pushOn?'🔔 알림 켜짐':(blk?'🚫 알림 차단됨':'🔕 알림 꺼짐'); if(b.textContent!==tx) b.textContent=tx; b.classList.toggle('on',pushOn);
+  var need=instIOS()&&!instStandalone(); b.hidden=!(me&&(pushOk()||need)); var blk=!pushOn&&pushOk()&&Notification.permission==='denied', tx=pushOn?'알림 켜짐':(blk?'알림 차단됨':'알림 꺼짐'); if(b.getAttribute('aria-label')!==tx){ b.setAttribute('aria-label',tx); b.title=tx; b.innerHTML=ico(pushOn?'bell':'belloff'); } b.classList.toggle('on',pushOn); b.classList.toggle('blk',blk);
   if(!b.__w){ b.__w=1; b.onclick=pushToggle; } }
 function pushNote(t){ var m=document.getElementById('pushMsg'); if(!t){ if(m) m.remove(); return; } if(!m){ var tp=document.querySelector('.side .top'); if(!tp) return; m=document.createElement('div'); m.id='pushMsg'; m.style.cssText='margin:6px 12px 0;padding:8px 10px;border:1px solid var(--fry);border-radius:10px;font-size:12.5px;line-height:1.6;color:var(--tx,#ece6d8)'; tp.parentNode.insertBefore(m,tp.nextSibling); } m.textContent=t; }
 function pushWait(pr,ms){ return Promise.race([pr,new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('timeout')); },ms); })]); }
