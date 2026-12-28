@@ -34,6 +34,7 @@ var css='.nav{order:10;display:flex;border-top:1px solid var(--line);background:
 +'.nav button.on{color:var(--fry)}.nav button:hover{background:var(--hov)}'
 +'.side.cv .srch,.side.cv .tabs,.side.cv .chips,.side.ev .tabs,.side.ev .chips{display:none}'
 +'.bd2>button.ok{width:100%;height:42px;border:0;border-radius:10px;background:var(--fry);color:#1a1405;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}'
++'.vk{display:inline-block;vertical-align:-2px;margin-left:5px;color:var(--fry)}'
 +'.cdev{margin-left:auto;font-size:13px;font-weight:600;color:var(--fry);text-decoration:none}.cvh{display:flex;align-items:center}.ci b{font-size:18px;font-weight:800;color:var(--fry)}'
 +'.crow{padding:10px 0;border-bottom:1px solid var(--line)}.chd{display:flex;gap:8px;align-items:baseline;margin-bottom:8px}.chd span{font-size:13px;color:var(--dim)}.cfm{display:flex;gap:8px}.cfm input{flex:1;min-width:0}.cfm button{flex:none;height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--fry);color:#1a1405;font-weight:700;font-family:inherit;cursor:pointer}.cout{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:14px;white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto}'
 +'.xh{display:flex;align-items:center;padding:6px 16px 10px;gap:8px}.xh b{flex:1;font-size:18px;font-weight:800}.xh button{height:30px;padding:0 12px;border-radius:10px;border:0;background:var(--fry);color:#1a1405;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}'
@@ -208,7 +209,7 @@ function paint(){
   });
   DEV.forEach(function(c){
     var w=E('div','cn'), ci=E('div','ci'); if(/^data:image\/png;base64,/.test(c.icon||'')){ var im=E('img'); im.src=c.icon; im.alt=''; im.style.cssText='width:100%;height:100%;border-radius:inherit;object-fit:cover'; ci.appendChild(im); } else ci.appendChild(E('b','',(c.name||'?').slice(0,1))); w.appendChild(ci);
-    var cm=E('div','cm'); cm.appendChild(E('b','',c.name)); cm.appendChild(E('div','by',c.author||'')); cm.appendChild(E('p','',c.descr||'')); w.appendChild(cm);
+    var cm=E('div','cm'); var nb=E('b','',c.name); if(c.verified){ var ck=E('span','vk'); ck.title='인증됨'; ck.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'; nb.appendChild(ck); } cm.appendChild(nb); cm.appendChild(E('div','by',c.author||'')); cm.appendChild(E('p','',c.descr||'')); w.appendChild(cm);
     var ca=E('div','ca'), b=E('button','','사용'); b.type='button'; b.onclick=function(){ useDev(c); }; ca.appendChild(b); w.appendChild(ca); list.appendChild(w);
   });
   loadDev();
