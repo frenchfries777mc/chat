@@ -33,6 +33,9 @@ var css='.nav{order:10;display:flex;border-top:1px solid var(--line);background:
 +'.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;background:none;border:0;border-radius:10px;color:var(--dim);font-weight:600;font-size:11.5px;font-family:inherit;cursor:pointer;position:relative}'
 +'.nav button.on{color:var(--fry)}.nav button:hover{background:var(--hov)}'
 +'.side.cv .srch,.side.cv .tabs,.side.cv .chips,.side.ev .tabs,.side.ev .chips{display:none}'
++'.bd2>button.ok{width:100%;height:42px;border:0;border-radius:10px;background:var(--fry);color:#1a1405;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}'
++'.cdev{margin-left:auto;font-size:13px;font-weight:600;color:var(--fry);text-decoration:none}.cvh{display:flex;align-items:center}.ci b{font-size:18px;font-weight:800;color:var(--fry)}'
++'.crow{padding:10px 0;border-bottom:1px solid var(--line)}.chd{display:flex;gap:8px;align-items:baseline;margin-bottom:8px}.chd span{font-size:13px;color:var(--dim)}.cfm{display:flex;gap:8px}.cfm input{flex:1;min-width:0}.cfm button{flex:none;height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--fry);color:#1a1405;font-weight:700;font-family:inherit;cursor:pointer}.cout{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:14px;white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto}'
 +'.xh{display:flex;align-items:center;padding:6px 16px 10px;gap:8px}.xh b{flex:1;font-size:18px;font-weight:800}.xh button{height:30px;padding:0 12px;border-radius:10px;border:0;background:var(--fry);color:#1a1405;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}'
 +'.xr{display:flex;gap:12px;align-items:center;padding:10px 16px}.xr .xm{flex:1;min-width:0}.xr .xm b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xr .xm span{display:block;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xr .xj{height:30px;padding:0 12px;border-radius:10px;border:0;background:var(--fry);color:#1a1405;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer;flex:none}.xr .xj.g{background:transparent;border:1px solid var(--line);color:var(--text)}'
 +'.cvh{padding:6px 16px 10px;font-size:18px;font-weight:800}'
@@ -195,7 +198,7 @@ function paint(){
   var list=document.getElementById('list'); if(!list) return;
   if(view==='explore'){ paintExplore(list); return; }
   list.innerHTML='';
-  list.appendChild(E('div','cvh','커넥터'));
+  var hd=E('div','cvh'); hd.appendChild(E('span','','커넥터')); var dv=E('a','cdev','개발자 페이지'); dv.href='/developer/'; hd.appendChild(dv); list.appendChild(hd);
   LIST.forEach(function(c){
     var on=c.conn(), w=E('div','cn'), ci=E('div','ci'); ci.innerHTML=SV[c.id]; w.appendChild(ci);
     var cm=E('div','cm'); cm.appendChild(E('b','',c.name)); cm.appendChild(E('div','by','공식')); cm.appendChild(E('p','',c.descr)); w.appendChild(cm);
@@ -203,7 +206,50 @@ function paint(){
     if(on&&c.id!=='drive'){ var x=E('button','g','해제'); x.type='button'; x.onclick=function(){ disconnect(c.id); }; ca.appendChild(x); }
     w.appendChild(ca); list.appendChild(w);
   });
+  DEV.forEach(function(c){
+    var w=E('div','cn'), ci=E('div','ci'); if(/^data:image\/png;base64,/.test(c.icon||'')){ var im=E('img'); im.src=c.icon; im.alt=''; im.style.cssText='width:100%;height:100%;border-radius:inherit;object-fit:cover'; ci.appendChild(im); } else ci.appendChild(E('b','',(c.name||'?').slice(0,1))); w.appendChild(ci);
+    var cm=E('div','cm'); cm.appendChild(E('b','',c.name)); cm.appendChild(E('div','by',c.author||'')); cm.appendChild(E('p','',c.descr||'')); w.appendChild(cm);
+    var ca=E('div','ca'), b=E('button','','사용'); b.type='button'; b.onclick=function(){ useDev(c); }; ca.appendChild(b); w.appendChild(ca); list.appendChild(w);
+  });
+  loadDev();
   loadScript('https://accounts.google.com/gsi/client').catch(function(){}); loadScript('https://apis.google.com/js/api.js').catch(function(){});
+}
+
+/* ---------- 개발자 커넥터 ---------- */
+var DEV=[], devSig='';
+function loadDev(){
+  var x=X(); if(!x||!x.sb()) return;
+  x.sb().rpc('ffc_conn_list').then(function(r){ if(r.error) return; var d=r.data||[], sg=JSON.stringify(d); if(sg===devSig) return; devSig=sg; DEV=d; if(view==='conn') paint(); });
+}
+function runDev(c,cmd,val,out,sendBtn){
+  out.style.display='block'; out.textContent='실행 중'; sendBtn.style.display='none';
+  var x=X();
+  x.sb().auth.getSession().then(function(s){
+    var tk=s&&s.data&&s.data.session&&s.data.session.access_token;
+    return fetch(N.fn.replace('chat-connect','chat-conn-call'),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify({cid:c.id,cmd:cmd,args:{text:val}})}).then(function(r){ return r.json().then(function(j){ return {r:r,j:j}; }); });
+  }).then(function(o){
+    var j=o.j; if(!j.ok){ out.textContent=j.error==='timeout'?'응답 시간 초과':j.error==='empty'?'받은 내용 없음':'실행 실패'; return; }
+    var body=(j.title?j.title+'\n':'')+j.text+(j.url?(j.text||j.title?'\n':'')+j.url:'');
+    out.textContent=body; sendBtn.style.display=''; sendBtn.onclick=function(){ sendText(body); };
+  }).catch(function(){ out.textContent='실행 실패'; });
+}
+function sendText(body){
+  pickRoom(function(r){
+    var x=X(); x.sb().from('ffc_msgs').insert({room_id:r.id,user_id:x.me().id,body:body.slice(0,2000),kind:'text'}).select(x.cols()).single().then(function(res){
+      if(res.error){ say('보내지 못했어요'); return; }
+      var cx=X().cur(); if(cx&&cx.id===r.id) X().add(res.data);
+      say(X().roomTitle(r)+'에 보냈어요');
+    });
+  });
+}
+function useDev(c){
+  var m=modal(c.name), out=E('div','cout'), sb2=E('button','ok','방에 보내기'); sb2.type='button'; out.style.display='none'; sb2.style.display='none';
+  (c.cmds||[]).forEach(function(cd){
+    var row=E('div','crow'), h=E('div','chd'); h.appendChild(E('b','','/'+cd.name)); if(cd.descr) h.appendChild(E('span','',cd.descr)); row.appendChild(h);
+    var f=E('div','cfm'), i=E('input'); i.type='text'; i.placeholder='값 (선택)'; i.maxLength=500; var b=E('button','','실행'); b.type='button'; b.onclick=function(){ runDev(c,cd.name,i.value,out,sb2); }; i.onkeydown=function(e){ if(e.key==='Enter') b.click(); };
+    f.appendChild(i); f.appendChild(b); row.appendChild(f); m.bd.appendChild(row);
+  });
+  m.bd.appendChild(out); m.bd.appendChild(sb2);
 }
 
 /* ---------- 탐색: 오픈 채팅방 ---------- */
@@ -250,7 +296,7 @@ function addExplore(){
   nav.insertBefore(b,nav.querySelector('[data-v=conn]'));
 }
 function ready(){
-  var x=X(); if(openOk||!x||!x.sb()) return;
+  var x=X(); if(!x||!x.sb()) return; loadDev(); if(openOk) return;
   x.sb().rpc('ffc_open_list',{q:'',lim:1}).then(function(r){ if(!r.error){ openOk=true; addExplore(); } });
 }
 
