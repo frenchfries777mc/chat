@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FF Chat 개발자</title><meta name="robots" content="noindex">
+<link rel="icon" href="../chat-logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1014;--panel:#121317;--line:#24262d;--fry:#ffd54a;--text:#eceef2;--dim:#8f96a3;--s1:#1a1c21;--s2:#1d1f25}
+*{box-sizing:border-box}svg{display:block}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 'Noto Sans KR',system-ui,sans-serif}
+.top{display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}.logo img{width:32px;height:32px;border-radius:10px}
+.top a{margin-left:auto;color:var(--dim);text-decoration:none;font-size:14px}
+.wrap{display:grid;grid-template-columns:200px 1fr;gap:28px;max-width:1040px;margin:0 auto;padding:28px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:16px}.side{flex-direction:row!important;overflow:auto}}
+.side{display:flex;flex-direction:column;gap:4px}
+.side button{display:flex;align-items:center;gap:10px;padding:11px 12px;border:0;background:none;color:var(--dim);font:inherit;border-radius:10px;cursor:pointer;text-align:left;white-space:nowrap}
+.side button.on{background:var(--s1);color:var(--text)}.side button:hover{color:var(--text)}
+svg.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{font-weight:800;font-size:24px;line-height:1.2;margin:0 0 20px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:20px}.hd h1{margin:0;flex:1}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:14px;font-family:inherit;color:#1a1405;background:var(--fry);cursor:pointer}
+.btn.g{background:none;color:var(--text);border:1px solid var(--line)}.btn.sm{padding:7px 12px;font-size:13px}.btn:disabled{opacity:.5}
+.item{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.ico{flex:none;width:46px;height:46px;border-radius:13px;background:var(--s2) center/cover;display:grid;place-items:center;color:var(--fry);font-weight:800;font-size:18px}
+.item b{display:block}.item span{color:var(--dim);font-size:13px}.item .m{flex:1;min-width:0}
+.tag{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}.tag.ok{color:#7ddc8a;border-color:#2c5a33}.tag.wt{color:var(--fry);border-color:#5a4713}
+.sec{padding:20px 0;border-bottom:1px solid var(--line)}.sec h3{margin:0 0 14px;font-size:14px;letter-spacing:.06em;color:var(--fry);font-weight:600}
+label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}label:first-of-type{margin-top:0}
+input,textarea{width:100%;background:var(--s1);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 12px;font:inherit;outline:0}input:focus,textarea:focus{border-color:#6b5513}
+.row2{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.tok{display:flex;gap:8px}.tok input{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.foot{display:flex;gap:10px;justify-content:flex-end;padding-top:20px}
+#ts{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#222;border:1px solid var(--line);padding:10px 16px;border-radius:99px;opacity:0;transition:.2s;pointer-events:none}#ts.on{opacity:1}
+.up{width:64px;height:64px;border-radius:16px;border:1px dashed var(--line);background:var(--s1) center/cover;display:grid;place-items:center;color:var(--dim);font-size:12px}
+pre{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:13px;margin:8px 0}
+.dim{color:var(--dim);font-size:13px}.empty{padding:40px 0;text-align:center;color:var(--dim)}
+.test{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--s1);font-size:13px;white-space:pre-wrap;word-break:break-all}
+</style></head><body>
+<div class="top"><span class="logo"><img src="../chat-logo.svg" alt="">FF Chat 개발자</span><a href="/">챗으로 이동</a></div>
+<div class="wrap"><div class="side" id="side"></div><div id="main"><div class="empty">불러오는 중</div></div></div>
+<div id="ts"></div>
+<script src="https://frenchfries777.com/games/ff-lang.js?v=20261213l"></script>
+<script src="https://frenchfries777.com/games/ff-auth.js?v=20261221a"></script>
+<script>
+var sb=null,list=[],tab='mine',ed=null,setup=true;
+var P={list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',plus:'M12 5v14M5 12h14',book:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11'};
+function ic(k,z){z=z||18;return '<svg class="ic" width="'+z+'" height="'+z+'" viewBox="0 0 24 24"><path d="'+P[k]+'"/></svg>'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(t){var e=document.getElementById('ts');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
+var ST={draft:['임시 저장',''],pending:['확인 중','wt'],live:['공개','ok'],off:['비공개','']};
+async function load(){
+  var r=await sb.rpc('ffc_conn_mine'); if(r.error){ setup=false; list=[]; return; } setup=true; list=r.data||[];
+}
+function nav(){
+  document.getElementById('side').innerHTML=[['mine','내 커넥터','list'],['new','새 커넥터','plus'],['doc','사용 방법','book']].map(function(n){return '<button class="'+(tab===n[0]?'on':'')+'" data-t="'+n[0]+'">'+ic(n[2])+n[1]+'</button>'}).join('');
+  [].forEach.call(document.querySelectorAll('#side button'),function(b){b.onclick=function(){ if(b.dataset.t==='new') ed=null; tab=b.dataset.t; paint(); }});
+}
+function paint(){
+  nav(); var m=document.getElementById('main');
+  if(tab==='mine') return paintMine(m);
+  if(tab==='new') return paintForm(m);
+  paintDoc(m);
+}
+function paintMine(m){
+  m.innerHTML='<div class="hd"><h1>내 커넥터</h1><button class="btn" id="nw">새 커넥터 만들기</button></div><div id="li"></div>';
+  document.getElementById('nw').onclick=function(){ ed=null; tab='new'; paint(); };
+  var li=document.getElementById('li');
+  if(!setup){ li.innerHTML='<div class="empty">준비 중</div>'; return; }
+  if(!list.length){ li.innerHTML='<div class="empty">만든 커넥터 없음</div>'; return; }
+  li.innerHTML=list.map(function(c){var s=ST[c.status]||ST.draft;return '<div class="item"><div class="ico" style="'+(c.icon?'background-image:url('+esc(c.icon)+')':'')+'">'+(c.icon?'':esc(c.name[0]))+'</div><div class="m"><b>'+esc(c.name)+'</b><span>'+esc((c.cmds||[]).map(function(x){return '/'+x.name}).join(' · ')||'명령어 없음')+'</span></div><span class="tag '+s[1]+'">'+s[0]+'</span><button class="btn g sm" data-e="'+c.id+'">수정</button></div>'}).join('');
+  [].forEach.call(li.querySelectorAll('[data-e]'),function(b){b.onclick=function(){ ed=list.filter(function(c){return c.id===b.dataset.e})[0]; tab='new'; paint(); }});
+}
+var icon=null,cmds=[];
+function paintForm(m){
+  var c=ed||{name:'',descr:'',endpoint:'',cmds:[{name:'',descr:''}],secret:'',icon:null};
+  icon=c.icon||null; cmds=(c.cmds&&c.cmds.length?c.cmds:[{name:'',descr:''}]).map(function(x){return{name:x.name,descr:x.descr}});
+  m.innerHTML='<div class="hd"><h1>'+(ed?'커넥터 수정':'새 커넥터')+'</h1></div>'+
+  '<div class="sec"><h3>기본 정보</h3><label>이름</label><input id="f_n" maxlength="20" value="'+esc(c.name)+'" placeholder="예: 날씨 알림">'+
+  '<label>아이콘 (PNG)</label><div style="display:flex;align-items:center;gap:14px"><div class="up" id="pv" style="'+(icon?'background-image:url('+esc(icon)+')':'')+'">'+(icon?'':'PNG')+'</div><input type="file" id="f_i" accept="image/png" style="width:auto"></div>'+
+  '<label>설명</label><input id="f_d" maxlength="80" value="'+esc(c.descr)+'" placeholder="커넥터 목록에 표시"></div>'+
+  '<div class="sec"><h3>연결</h3><label>요청 주소</label><input id="f_u" value="'+esc(c.endpoint)+'" placeholder="https://">'+
+  '<label>토큰</label><div class="tok"><input id="f_t" readonly value="'+esc(c.secret||'저장하면 발급')+'">'+(ed?'<button class="btn g sm" id="rot">다시 발급</button>':'')+'</div>'+
+  '<div class="dim" style="margin-top:6px">요청마다 X-FF-Secret 헤더로 전달</div></div>'+
+  '<div class="sec"><h3>명령어</h3><div id="cm"></div><button class="btn g sm" id="ac">명령어 추가</button></div>'+
+  (ed?'<div class="sec"><h3>테스트</h3><div class="row2" style="grid-template-columns:1fr 1.6fr auto"><input id="t_c" placeholder="명령어 이름"><input id="t_a" placeholder="값 (선택)"><button class="btn g sm" id="tr">실행</button></div><div class="test" id="to" style="display:none"></div></div>':'')+
+  '<div class="foot">'+(ed?'<button class="btn g" id="del">삭제</button>':'')+'<button class="btn g" id="sv">임시 저장</button><button class="btn" id="sm">확인 요청</button></div>';
+  paintCmds();
+  document.getElementById('ac').onclick=function(){ if(cmds.length>=10){toast('명령어는 10개까지');return;} cmds.push({name:'',descr:''}); paintCmds(); };
+  document.getElementById('f_i').onchange=function(){ pickIcon(this.files[0]); };
+  document.getElementById('sv').onclick=function(){ save(false); };
+  document.getElementById('sm').onclick=function(){ save(true); };
+  if(ed){
+    document.getElementById('rot').onclick=async function(){ var r=await sb.rpc('ffc_conn_rotate',{cid:ed.id}); if(r.error){toast('발급 실패');return;} ed.secret=r.data; document.getElementById('f_t').value=r.data; toast('토큰 발급 완료'); };
+    document.getElementById('del').onclick=async function(){ if(!this.dataset.c){ this.dataset.c='1'; this.textContent='한 번 더 누르면 삭제'; return; } var r=await sb.rpc('ffc_conn_delete',{cid:ed.id}); if(r.error){toast('삭제 실패');return;} await load(); ed=null; tab='mine'; paint(); toast('삭제 완료'); };
+    document.getElementById('tr').onclick=testRun;
+  }
+}
+function paintCmds(){
+  var h=document.getElementById('cm'); h.innerHTML='';
+  cmds.forEach(function(x,i){
+    var r=document.createElement('div'); r.className='row2';
+    r.innerHTML='<input maxlength="20" placeholder="날씨" value="'+esc(x.name)+'"><input maxlength="60" placeholder="설명" value="'+esc(x.descr)+'"><button class="btn g sm">삭제</button>';
+    var ins=r.querySelectorAll('input'); ins[0].oninput=function(){x.name=ins[0].value.replace(/^\//,'')}; ins[1].oninput=function(){x.descr=ins[1].value};
+    r.querySelector('button').onclick=function(){ cmds.splice(i,1); paintCmds(); };
+    h.appendChild(r);
+  });
+}
+function pickIcon(f){
+  if(!f) return; if(f.type!=='image/png'){ toast('PNG 파일만 가능'); return; }
+  var u=URL.createObjectURL(f), im=new Image();
+  im.onload=function(){ var cv=document.createElement('canvas'); cv.width=cv.height=96; var x=cv.getContext('2d'); var s=Math.min(im.width,im.height); x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96); icon=cv.toDataURL('image/png'); var e=document.getElementById('pv'); e.style.backgroundImage='url('+icon+')'; e.textContent=''; URL.revokeObjectURL(u); };
+  im.onerror=function(){ toast('이미지를 읽지 못함'); }; im.src=u;
+}
+async function save(submit){
+  var n=document.getElementById('f_n').value.trim(), u=document.getElementById('f_u').value.trim();
+  if(!n){ toast('이름 입력 필요'); return; }
+  if(!/^https:\/\//.test(u)){ toast('요청 주소는 https로 시작'); return; }
+  var cs=cmds.filter(function(x){return x.name.trim()}).map(function(x){return{name:x.name.trim(),descr:x.descr.trim()}});
+  if(submit&&!cs.length){ toast('명령어 1개 이상 필요'); return; }
+  var r=await sb.rpc('ffc_conn_save',{cid:ed?ed.id:null,cname:n,cdescr:document.getElementById('f_d').value.trim(),cicon:icon,cendpoint:u,ccmds:cs,submit:submit});
+  if(r.error){ var m=String(r.error.message||''); toast(/endpoint/.test(m)?'요청 주소 형식 확인 필요':/cmds/.test(m)?'명령어는 글자, 숫자, _ 만 가능':/icon/.test(m)?'아이콘 용량 초과':/limit/.test(m)?'커넥터는 10개까지':'저장 실패'); return; }
+  await load(); ed=list.filter(function(c){return c.id===r.data})[0]||null; toast(submit?'확인 요청 완료':'저장 완료'); if(submit){ tab='mine'; ed=null; } paint();
+}
+async function testRun(){
+  var o=document.getElementById('to'); o.style.display='block'; o.textContent='실행 중';
+  var cmd=document.getElementById('t_c').value.trim().replace(/^\//,''), a=document.getElementById('t_a').value;
+  var s=await sb.auth.getSession(); var tk=s&&s.data&&s.data.session&&s.data.session.access_token;
+  try{
+    var r=await fetch('https://kebsbuvuutilitwlvxzv.supabase.co/functions/v1/chat-conn-call',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify({cid:ed.id,cmd:cmd,args:{text:a}})});
+    var j=await r.json(); o.textContent=j.ok?((j.title?j.title+'\n':'')+j.text+(j.url?'\n'+j.url:'')):'실패: '+(j.error||r.status)+(j.status?' ('+j.status+')':'');
+  }catch(e){ o.textContent='실패: 연결 오류'; }
+}
+function paintDoc(m){
+  m.innerHTML='<div class="hd"><h1>사용 방법</h1></div>'+
+  '<div class="sec"><h3>1. 커넥터 만들기</h3><div class="dim">새 커넥터에서 이름, PNG 아이콘, 설명, 요청 주소, 명령어를 입력. 저장하면 토큰 발급.</div></div>'+
+  '<div class="sec"><h3>2. 요청 받기</h3><div class="dim">챗에서 명령어를 실행하면 요청 주소로 POST 전송. 헤더 X-FF-Secret 값이 발급된 토큰과 같은지 확인할 것.</div><pre>{\n  "command": "날씨",\n  "args": { "text": "서울" },\n  "user": { "id": "...", "name": "닉네임" }\n}</pre></div>'+
+  '<div class="sec"><h3>3. 결과 돌려주기</h3><div class="dim">8초 안에 200 응답. JSON의 text(1500자까지), title, url(https)이 채팅 메시지로 전송. JSON이 아니면 본문 전체가 text.</div><pre>{\n  "title": "서울 날씨",\n  "text": "맑음 12도",\n  "url": "https://example.com/seoul"\n}</pre></div>'+
+  '<div class="sec" style="border:0"><h3>4. 확인 요청</h3><div class="dim">확인 요청 후 승인되면 챗 커넥터 탭에 공개. 수정하면 다시 확인 대기. 사설 주소, IP 주소, https가 아닌 주소는 호출 불가.</div></div>';
+}
+(async function(){
+  try{ await FFAuth.ready; }catch(e){}
+  sb=window.FFAuth&&FFAuth.client&&FFAuth.client(); var u=window.FFAuth&&FFAuth.user&&FFAuth.user();
+  var m=document.getElementById('main');
+  if(!sb||!u){ m.innerHTML='<div class="empty">로그인 필요<br><br><a class="btn" style="text-decoration:none;display:inline-block" href="/">챗에서 로그인</a></div>'; return; }
+  await load(); paint();
+})();
+</script></body></html>
