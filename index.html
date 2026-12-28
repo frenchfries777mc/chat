@@ -391,7 +391,7 @@ html[data-ff-theme=light] .top .fry,html[data-ff-theme=light] .hero .logo,html[d
 </head>
 <body>
 <div id="root"></div>
-<script src="connectors.js?v=20261229b"></script>
+<script src="connectors.js?v=20261229c"></script>
 <script>
 (function(){
 var root=document.getElementById('root'), sb=null, me=null;
@@ -641,7 +641,10 @@ function paintMain(){
       else if(e.key==='Enter'||e.key==='Tab'){ e.preventDefault(); e.stopImmediatePropagation(); pick(sel); }
       else if(e.key==='Escape'){ e.preventDefault(); close(); } },true);
   })();
-  async function go(){ var v=ta.value.trim(); if(!cur||(!v&&!pend.length&&!pendSt)) return; if(go.busy) return; go.busy=true;
+  if(window.FFConn&&FFConn.slash) FFConn.slash(ta);
+  async function go(){ var v=ta.value.trim(); if(!cur||(!v&&!pend.length&&!pendSt)) return;
+    if(v.charAt(0)==='/'&&!pend.length&&!pendSt&&window.FFConn&&FFConn.slashRun){ var sl=await FFConn.slashRun(v); if(sl===1){ ta.value=''; dsave(''); send.disabled=true; ta.style.height='auto'; return; } if(sl===-1) return; }
+    if(go.busy) return; go.busy=true;
     try{ if(pend.length){ var ok=await sendPend(); if(!ok){ return; } if(!v&&!pendSt){ send.disabled=true; return; } } } finally{ go.busy=false; }
     if(pendSt){ var st=pendSt; pendSt=null; paintStBar(); ta.value=''; send.disabled=true; ta.style.height='auto'; var sm=Object.assign({},st.meta); if(v) sm.t=v.slice(0,1000); if(replyTo&&V2) sm.reply=replyTo; replyTo=null; paintReplyBar(); dsave(''); var sr=await sendKind('sticker','(스티커) '+st.name+(v?' '+v:''),sm); if(!sr){ pendSt=st; paintStBar(); ta.value=v; dsave(v); send.disabled=false; } return; }
     ta.value=''; dsave(''); send.disabled=true; ta.style.height='auto';
