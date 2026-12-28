@@ -12,7 +12,7 @@ self.addEventListener('push',function(e){
     if(!ios&&cl.some(function(c){ return c.visibilityState==='visible'&&c.focused; })) return;
     var vis=cl.some(function(c){ return c.visibilityState==='visible'; });
     if(!vis){ try{ if(self.navigator.setAppBadge) self.navigator.setAppBadge().catch(function(){}); }catch(x){} }
-    return self.registration.showNotification(d.t||'Chat',{body:d.b||'',tag:d.tag||'chat',renotify:true,icon:'https://frenchfries777.com/games/pwa/icons/chat-192.png',badge:'https://frenchfries777.com/games/pwa/icons/chat-192.png',data:{room:d.room||null}}).then(function(){
+    return self.registration.showNotification(d.t||'Chat',{body:d.b||'',tag:d.tag||'chat',renotify:true,icon:'icon-192.png',badge:'icon-192.png',data:{room:d.room||null}}).then(function(){
       /* 그 방을 보고 있는 창이 있으면 그 창이 알림을 바로 치워요 */
       if(d.room) cl.forEach(function(c){ if(c.visibilityState==='visible') c.postMessage({clr:d.room}); }); });
   }));

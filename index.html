@@ -8,9 +8,9 @@
 <link rel="canonical" href="https://chat.frenchfries777.com/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Frenchfries777"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="Frenchfries777 Chat"><meta property="og:description" content="친구와 1:1 또는 그룹으로 대화해요. Frenchfries777 계정 하나로 바로 쓸 수 있어요."><meta property="og:url" content="https://chat.frenchfries777.com/"><meta property="og:image" content="https://frenchfries777.com/games/og/notice.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://frenchfries777.com/games/og/notice.png">
-<link rel="icon" href="https://frenchfries777.com/favicon.svg">
+<link rel="icon" href="chat-logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="https://frenchfries777.com/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0f1014">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -381,6 +381,7 @@ html[data-ff-theme=light] .bar .tools .tb .tbi{background:#f3efe6}
 .hero .tips span{border-color:var(--line);color:var(--dim);background:var(--s1)}
 .login button{background:var(--fry);color:#1a1405}
 html[data-ff-theme=light] .top .fry,html[data-ff-theme=light] .hero .logo,html[data-ff-theme=light] .login button{background:#ffd54a}   /* light theme: gold text is darker so it reads on white, but a gold fill stays bright under its dark text */
+.top .lg{width:32px;height:32px;display:block;flex:none}.hero .logo{background:none!important;box-shadow:none!important;width:72px;height:72px;padding:0}.hero .logo img{display:block}
 @media(max-width:760px){
   .ch .back{display:inline-flex}
   .bar{padding-left:10px;padding-right:10px}
@@ -455,7 +456,7 @@ function start(){
 }
 function layout(){
   var app=el('div','app'); app.id='app';
-  app.innerHTML='<div class="side"><div class="top"><a class="home" href="https://frenchfries777.com/"><span class="fry">'+ico('fries',18)+'</span><span>FF Chat</span></a><span class="sp"></span><button type="button" class="ibtn inst" id="pushBtn" hidden title="알림 꺼짐" aria-label="알림 꺼짐">'+ico('belloff')+'</button><button type="button" class="ibtn inst" id="instBtn" hidden title="앱 설치" aria-label="앱 설치">'+ico('download')+'</button><button type="button" class="ibtn" id="newBtn" title="그룹 채팅 만들기" aria-label="그룹 채팅 만들기">'+ico('edit')+'</button></div><div class="acct"><span data-ff-account data-ff-nohub></span><a class="ibtn gear" href="https://frenchfries777.com/settings/" title="계정 설정 (보안 포함)" aria-label="계정 설정">'+ico('gear')+'</a></div>'+
+  app.innerHTML='<div class="side"><div class="top"><a class="home" href="https://frenchfries777.com/"><img class="lg" src="chat-logo.svg" alt=""><span>FF Chat</span></a><span class="sp"></span><button type="button" class="ibtn inst" id="pushBtn" hidden title="알림 꺼짐" aria-label="알림 꺼짐">'+ico('belloff')+'</button><button type="button" class="ibtn inst" id="instBtn" hidden title="앱 설치" aria-label="앱 설치">'+ico('download')+'</button><button type="button" class="ibtn" id="newBtn" title="그룹 채팅 만들기" aria-label="그룹 채팅 만들기">'+ico('edit')+'</button></div><div class="acct"><span data-ff-account data-ff-nohub></span><a class="ibtn gear" href="https://frenchfries777.com/settings/" title="계정 설정 (보안 포함)" aria-label="계정 설정">'+ico('gear')+'</a></div>'+
    '<label class="srch">'+ico('search',18)+'<input type="search" id="lq" placeholder="대화, 친구 검색" aria-label="대화, 친구 검색" autocomplete="off"></label>'+
    '<div class="tabs"><button data-t="chats" class="on">채팅</button><button data-t="friends">친구</button></div>'+
    '<div class="chips" id="chips"></div><div class="list" id="list"></div></div>'+
@@ -591,7 +592,7 @@ function paintMain(){
   var main=$('#main'); main.innerHTML='';
   var rid0=cur&&cur.id; if(pendRoom!==rid0){ pendClear(); pendRoom=rid0; }
   if(!cur&&recAbort) recAbort();
-  if(!cur){ var hr=el('div','hero'); hr.innerHTML='<div class="logo">'+ico('fries',38)+'</div><h2>FF Chat</h2><p>왼쪽에서 대화를 고르거나<br>친구를 눌러 새 대화를 시작해 보세요.</p><div class="tips"><span>1:1 대화</span><span>그룹 채팅</span><span>실시간</span></div>'; main.appendChild(hr); return; }
+  if(!cur){ var hr=el('div','hero'); hr.innerHTML='<div class="logo"><img src="chat-logo.svg" alt="" width="72" height="72"></div><h2>FF Chat</h2><p>왼쪽에서 대화를 고르거나<br>친구를 눌러 새 대화를 시작해 보세요.</p><div class="tips"><span>1:1 대화</span><span>그룹 채팅</span><span>실시간</span></div>'; main.appendChild(hr); return; }
   var ch=el('div','ch'); var back=el('button','back'); back.innerHTML=ico('back',22); back.setAttribute('aria-label','목록으로'); back.onclick=function(){ cur=null; $('#app').classList.remove('open'); paintMain(); paintList(); };
   var t=el('div','t'); t.appendChild(el('b','',roomTitle(cur))); t.appendChild(el('span','',memberLine(cur)));
   var more=el('button','more'); more.innerHTML=ico('more'); more.title='메뉴'; more.setAttribute('aria-label','방 메뉴');
