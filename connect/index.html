@@ -23,13 +23,20 @@ footer{color:var(--dim);font-size:12px;text-align:center}
   <a class="b" href="/">챗으로 돌아가기</a>
 </div>
 <footer>© 2026 Frenchfries777 CC BY-NC-ND 4.0 · Created by Frenchfries777</footer>
+<script src="../connectors.js?v=20261228a"></script>
 <script>
 (function(){
-  var q=new URLSearchParams(location.search);
   var t=document.getElementById('t'), m=document.getElementById('m');
-  if(q.get('error')){ t.textContent='연결 취소'; m.textContent='연결이 완료되지 않았습니다.'; }
-  else if(q.get('code')){ t.textContent='연결 준비 중'; m.textContent='이 커넥터의 연결 기능은 아직 열리지 않았습니다.'; }
-  else { t.textContent='커넥터 연결'; m.textContent='커넥터 탭에서 연결을 시작해 주세요.'; }
+  var q=new URLSearchParams(location.search);
+  if(!q.get('code')&&!q.get('error')){ t.textContent='커넥터 연결'; m.textContent='커넥터 탭에서 연결을 시작해 주세요.'; return; }
+  t.textContent='연결 중'; m.textContent='연결을 마무리하는 중';
+  FFConn.finish(location.search).then(function(id){
+    t.textContent='연결 완료'; m.textContent='챗으로 돌아갑니다.';
+    setTimeout(function(){ location.replace('/?conn='+id); },600);
+  }).catch(function(e){
+    t.textContent=e&&e.message==='cancel'?'연결 취소':'연결 실패';
+    m.textContent=e&&e.message==='cancel'?'연결이 완료되지 않았습니다.':'연결하지 못했습니다. 챗으로 돌아가 다시 시도해 주세요.';
+  });
 })();
 </script>
 </body>
