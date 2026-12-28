@@ -253,6 +253,58 @@ function useDev(c){
   m.bd.appendChild(out); m.bd.appendChild(sb2);
 }
 
+/* ---------- 입력창 슬래시 명령 ---------- */
+function callDev(cid,cmd,val){
+  return X().sb().auth.getSession().then(function(s){
+    var tk=s&&s.data&&s.data.session&&s.data.session.access_token;
+    return fetch(N.fn.replace('chat-connect','chat-conn-call'),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify({cid:cid,cmd:cmd,args:{text:val}})}).then(function(r){ return r.json(); });
+  });
+}
+function findCmd(name){
+  name=String(name||'').toLowerCase();
+  for(var i=0;i<DEV.length;i++){ var cs=DEV[i].cmds||[]; for(var j=0;j<cs.length;j++){ if(String(cs[j].name).toLowerCase()===name) return {c:DEV[i],cd:cs[j]}; } }
+  return null;
+}
+var slashBusy=false;
+function slashRun(v){
+  var m=/^\/(\S+)\s*([\s\S]*)$/.exec(v); if(!m) return Promise.resolve(0);
+  var f=findCmd(m[1]); if(!f) return Promise.resolve(0);
+  var x=X(), room=x.cur(); if(!room) return Promise.resolve(0);
+  if(slashBusy) return Promise.resolve(-1);
+  slashBusy=true; say(f.c.name+' 실행 중');
+  return callDev(f.c.id,f.cd.name,m[2]).then(function(j){
+    if(!j||!j.ok){ say(j&&j.error==='timeout'?'응답 시간 초과':j&&j.error==='empty'?'받은 내용 없음':'실행 실패'); return -1; }
+    var body='/'+f.cd.name+(m[2]?' '+m[2]:'')+'\n'+(j.title?j.title+'\n':'')+j.text+(j.url?(j.text||j.title?'\n':'')+j.url:'');
+    return x.sb().from('ffc_msgs').insert({room_id:room.id,user_id:x.me().id,body:body.slice(0,2000),kind:'text'}).select(x.cols()).single().then(function(res){
+      if(res.error){ say('보내지 못했어요'); return -1; }
+      var cx=X().cur(); if(cx&&cx.id===room.id) X().add(res.data); return 1;
+    });
+  }).catch(function(){ say('실행 실패'); return -1; }).then(function(r){ slashBusy=false; return r; });
+}
+function slash(ta){
+  var pop=null, items=[], sel=0;
+  function close(){ if(pop){ pop.remove(); pop=null; } items=[]; }
+  function pick(i){ var it=items[i]; if(!it) return; ta.value='/'+it.name+' '; close(); ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); ta.dispatchEvent(new Event('input')); }
+  function paintP(){
+    if(!pop){ pop=E('div','mnp'); document.body.appendChild(pop); } pop.innerHTML='';
+    items.forEach(function(it,i){ var b=E('button',i===sel?'on':''); b.type='button'; b.appendChild(E('span','','/'+it.name)); b.appendChild(E('small','',(it.descr?it.descr+' · ':'')+it.by)); b.onmousedown=function(e){ e.preventDefault(); pick(i); }; pop.appendChild(b); });
+    var r=ta.getBoundingClientRect(); pop.style.left=Math.max(8,r.left)+'px'; pop.style.bottom=(window.innerHeight-r.top+6)+'px';
+  }
+  function upd(){
+    var m=/^\/([^\s]*)$/.exec(ta.value); if(!m){ close(); return; }
+    var q=m[1].toLowerCase(), all=[]; DEV.forEach(function(c){ (c.cmds||[]).forEach(function(cd){ all.push({name:cd.name,descr:cd.descr||'',by:c.name}); }); });
+    items=all.filter(function(it){ return !q||it.name.toLowerCase().indexOf(q)===0; }).slice(0,8); sel=0;
+    if(!items.length){ close(); return; } paintP();
+  }
+  ta.addEventListener('input',upd); ta.addEventListener('blur',function(){ setTimeout(close,120); });
+  ta.addEventListener('keydown',function(e){
+    if(!pop||!items.length||e.isComposing) return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); e.stopImmediatePropagation(); sel=(sel+(e.key==='ArrowDown'?1:items.length-1))%items.length; paintP(); }
+    else if(e.key==='Enter'||e.key==='Tab'){ e.preventDefault(); e.stopImmediatePropagation(); pick(sel); }
+    else if(e.key==='Escape'){ e.preventDefault(); close(); }
+  },true);
+}
+
 /* ---------- 탐색: 오픈 채팅방 ---------- */
 var openOk=false, exQ=null, exRes=[], exSeq=0, exTm=0, exErr=false;
 function lqVal(){ var i=document.getElementById('lq'); return i?i.value.trim():''; }
@@ -317,5 +369,5 @@ function mount(app){
   if(/[?&]conn=/.test(location.search)){ setView('conn'); try{ history.replaceState(null,'',location.pathname); }catch(e){} }
 }
 
-window.FFConn={ready:ready,mount:mount,paint:paint,view:function(){ return view; },card:card,finish:finish,setView:setView};
+window.FFConn={slash:slash,slashRun:slashRun,ready:ready,mount:mount,paint:paint,view:function(){ return view; },card:card,finish:finish,setView:setView};
 })();
