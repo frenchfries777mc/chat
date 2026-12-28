@@ -391,11 +391,11 @@ html[data-ff-theme=light] .top .fry,html[data-ff-theme=light] .hero .logo,html[d
 </head>
 <body>
 <div id="root"></div>
-<script src="connectors.js?v=20261228a"></script>
+<script src="connectors.js?v=20261228b"></script>
 <script>
 (function(){
 var root=document.getElementById('root'), sb=null, me=null;
-window.FFCtx={sb:function(){return sb;},me:function(){return me;},cur:function(){return cur;},rooms:function(){return rooms;},cols:function(){return COLS;},add:function(m){return add(m);},roomTitle:function(r){return roomTitle(r);},toast:function(t){return toast(t);},paintList:function(){return paintList();}};
+window.FFCtx={sb:function(){return sb;},me:function(){return me;},cur:function(){return cur;},rooms:function(){return rooms;},cols:function(){return COLS;},add:function(m){return add(m);},roomTitle:function(r){return roomTitle(r);},toast:function(t){return toast(t);},paintList:function(){return paintList();},loadRooms:function(){return loadRooms();},openRoom:function(i){return openRoom(i);}};
 var friends=[], rooms=[], names={}, cur=null, tab='chats', chan=null, msgs=[], seen={}, oldest=null;
 var $=function(s,e){return (e||document).querySelector(s);};
 function el(t,c,x){var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;}
@@ -470,6 +470,7 @@ function layout(){
   paintMain();
 }
 async function loadAll(ensure){
+  if(window.FFConn) FFConn.ready();
   var fr=loadFriends(); try{ if(ensure) await ensure; }catch(e){} await loadRooms(); paintList(); await fr; paintList(); startTimers();
   var sp=new URLSearchParams(location.search), q=sp.get('room'), mg=sp.get('msg'), jn=sp.get('join');
   if(jn){ try{ history.replaceState(null,'',location.pathname); }catch(e){} joinFlow(jn); }
@@ -543,7 +544,7 @@ function paintChips(){ var c=$('#chips'); if(!c) return; c.hidden=tab!=='chats'|
   var un=rooms.filter(function(r){ return r.unread; }).length;
   [['all','전체'],['unread','안 읽음'],['group','그룹'],['dm','1:1']].forEach(function(f){ var b=el('button',lf===f[0]?'on':'',f[1]); b.type='button'; if(f[0]==='unread'&&un){ b.appendChild(el('b','',String(un))); } b.onclick=function(){ lf=f[0]; paintList(); }; c.appendChild(b); }); }
 function paintList(){
-  if(window.FFConn&&FFConn.view()==='conn'){ paintBadge(); FFConn.paint(); return; }
+  if(window.FFConn&&FFConn.view()!=='chats'){ paintBadge(); FFConn.paint(); return; }
   paintBadge(); paintChips();
   var list=$('#list'); if(!list) return; list.innerHTML='';
   if(tab==='friends'){

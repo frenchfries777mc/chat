@@ -32,7 +32,9 @@ var NAVI={chats:'M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-5 4v-4H5a2 2 0 0 1-2-
 var css='.nav{order:10;display:flex;border-top:1px solid var(--line);background:var(--panel);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}'
 +'.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;background:none;border:0;border-radius:10px;color:var(--dim);font-weight:600;font-size:11.5px;font-family:inherit;cursor:pointer;position:relative}'
 +'.nav button.on{color:var(--fry)}.nav button:hover{background:var(--hov)}'
-+'.side.cv .srch,.side.cv .tabs,.side.cv .chips{display:none}'
++'.side.cv .srch,.side.cv .tabs,.side.cv .chips,.side.ev .tabs,.side.ev .chips{display:none}'
++'.xh{display:flex;align-items:center;padding:6px 16px 10px;gap:8px}.xh b{flex:1;font-size:18px;font-weight:800}.xh button{height:30px;padding:0 12px;border-radius:10px;border:0;background:var(--fry);color:#1a1405;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}'
++'.xr{display:flex;gap:12px;align-items:center;padding:10px 16px}.xr .xm{flex:1;min-width:0}.xr .xm b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xr .xm span{display:block;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xr .xj{height:30px;padding:0 12px;border-radius:10px;border:0;background:var(--fry);color:#1a1405;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer;flex:none}.xr .xj.g{background:transparent;border:1px solid var(--line);color:var(--text)}'
 +'.cvh{padding:6px 16px 10px;font-size:18px;font-weight:800}'
 +'.cn{margin:0 16px 10px;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start}'
 +'.cn .ci{flex:none;width:42px;height:42px;border-radius:13px;background:#fff;display:grid;place-items:center;overflow:hidden}'
@@ -190,7 +192,9 @@ var LIST=[
 ];
 function disconnect(id){ var s=get(); if(id==='drive'){ var d=tk(s.drive); if(d&&d.t&&window.google&&google.accounts) try{ google.accounts.oauth2.revoke(d.t); }catch(e){} delete s.drive; } if(id==='notion') delete s.notion; if(id==='notepia') delete s.notepia; put(s); paint(); say('연결을 해제했어요'); }
 function paint(){
-  var list=document.getElementById('list'); if(!list) return; list.innerHTML='';
+  var list=document.getElementById('list'); if(!list) return;
+  if(view==='explore'){ paintExplore(list); return; }
+  list.innerHTML='';
   list.appendChild(E('div','cvh','커넥터'));
   LIST.forEach(function(c){
     var on=c.conn(), w=E('div','cn'), ci=E('div','ci'); ci.innerHTML=SV[c.id]; w.appendChild(ci);
@@ -202,9 +206,58 @@ function paint(){
   loadScript('https://accounts.google.com/gsi/client').catch(function(){}); loadScript('https://apis.google.com/js/api.js').catch(function(){});
 }
 
+/* ---------- 탐색: 오픈 채팅방 ---------- */
+var openOk=false, exQ=null, exRes=[], exSeq=0, exTm=0, exErr=false;
+function lqVal(){ var i=document.getElementById('lq'); return i?i.value.trim():''; }
+function exFetch(){
+  var q=lqVal(), my=++exSeq;
+  X().sb().rpc('ffc_open_list',{q:q,lim:30}).then(function(r){ if(my!==exSeq||view!=='explore') return; exErr=!!r.error; exRes=r.error?[]:(r.data||[]); exQ=q; drawExplore(); });
+}
+function exGo(x){
+  var xx=X();
+  if(x.joined){ setView('chats'); xx.openRoom(x.id); return; }
+  xx.sb().rpc('ffc_open_join',{rid:x.id}).then(function(r){
+    if(r.error){ var m=String(r.error.message||''); say(m.indexOf('banned')>=0?'이 방에는 들어갈 수 없어요':m.indexOf('full')>=0?'방이 가득 찼어요':'들어가지 못했어요'); return; }
+    xx.loadRooms().then(function(){ setView('chats'); xx.openRoom(x.id); });
+  });
+}
+function drawExplore(){
+  var h=document.getElementById('exl'); if(!h) return; h.innerHTML='';
+  if(exErr){ h.appendChild(E('div','empty','불러오지 못했어요')); return; }
+  if(!exRes.length){ h.appendChild(E('div','empty',lqVal()?'찾는 오픈 채팅방이 없어요':'아직 오픈 채팅방이 없어요')); return; }
+  exRes.forEach(function(x){
+    var r=E('div','xr'), av=E('span','av',String(x.name||'?').slice(0,1)); r.appendChild(av);
+    var m=E('div','xm'); m.appendChild(E('b','',x.name||'오픈 채팅방')); m.appendChild(E('span','',x.descr||'')); m.appendChild(E('span','',x.members+'명')); r.appendChild(m);
+    var b=E('button','xj'+(x.joined?' g':''),x.joined?'열기':'들어가기'); b.type='button'; b.onclick=function(){ exGo(x); }; r.appendChild(b); h.appendChild(r);
+  });
+}
+function paintExplore(list){
+  list.innerHTML='';
+  var hd=E('div','xh'); hd.appendChild(E('b','','탐색')); var nb=E('button','','만들기'); nb.type='button'; nb.onclick=createOpen; hd.appendChild(nb); list.appendChild(hd);
+  var h=E('div'); h.id='exl'; list.appendChild(h); drawExplore();
+  if(lqVal()!==exQ){ clearTimeout(exTm); exTm=setTimeout(exFetch,exQ===null?0:300); }
+}
+function createOpen(){
+  var m=modal('오픈 채팅방 만들기'), n=E('input'); n.type='text'; n.placeholder='방 이름'; n.maxLength=30; var d=E('input'); d.type='text'; d.placeholder='방 소개 (선택)'; d.maxLength=100; m.bd.appendChild(n); m.bd.appendChild(d);
+  var r=E('div','row2'), no=E('button','','취소'), ok=E('button','ok','만들기'); r.appendChild(no); r.appendChild(ok); m.bd.appendChild(r); no.onclick=m.close;
+  ok.onclick=function(){ var nm=n.value.trim(); if(!nm){ say('방 이름을 적어 주세요'); return; } ok.disabled=true;
+    X().sb().rpc('ffc_create_open',{gname:nm,gdescr:d.value.trim()}).then(function(res){ if(res.error){ ok.disabled=false; say('만들지 못했어요'); return; } m.close(); exQ=null; X().loadRooms().then(function(){ setView('chats'); X().openRoom(res.data); }); }); };
+  n.focus();
+}
+function addExplore(){
+  var nav=document.getElementById('nav'); if(!nav||nav.querySelector('[data-v=explore]')) return;
+  var b=E('button'); b.type='button'; b.setAttribute('data-v','explore'); b.innerHTML=ni(NAVI.explore)+'<span>탐색</span>'; b.onclick=function(){ setView('explore'); };
+  nav.insertBefore(b,nav.querySelector('[data-v=conn]'));
+}
+function ready(){
+  var x=X(); if(openOk||!x||!x.sb()) return;
+  x.sb().rpc('ffc_open_list',{q:'',lim:1}).then(function(r){ if(!r.error){ openOk=true; addExplore(); } });
+}
+
 /* ---------- 아래쪽 바 ---------- */
 function setView(v){
-  view=v; var app=document.getElementById('app'); var side=app&&app.querySelector('.side'); if(side) side.classList.toggle('cv',v==='conn');
+  var prev=view; view=v; var app=document.getElementById('app'); var side=app&&app.querySelector('.side'); if(side){ side.classList.toggle('cv',v==='conn'); side.classList.toggle('ev',v==='explore'); }
+  var li=document.getElementById('lq'); if(li){ li.placeholder=v==='explore'?'오픈 채팅방 찾기':'대화, 친구 검색'; if((prev==='explore')!==(v==='explore')){ li.value=''; exQ=null; li.dispatchEvent(new Event('input')); } }
   [].forEach.call(document.querySelectorAll('#nav button'),function(b){ b.classList.toggle('on',b.getAttribute('data-v')===v); });
   if(X()) X().paintList();
 }
@@ -213,8 +266,9 @@ function mount(app){
   var nav=E('div','nav'); nav.id='nav';
   [['chats','채팅'],['conn','커넥터']].forEach(function(x){ var b=E('button'); b.type='button'; b.setAttribute('data-v',x[0]); b.className=x[0]==='chats'?'on':''; b.innerHTML=ni(NAVI[x[0]])+'<span>'+x[1]+'</span>'; b.onclick=function(){ setView(x[0]); }; nav.appendChild(b); });
   side.appendChild(nav);
+  if(openOk) addExplore();
   if(/[?&]conn=/.test(location.search)){ setView('conn'); try{ history.replaceState(null,'',location.pathname); }catch(e){} }
 }
 
-window.FFConn={mount:mount,paint:paint,view:function(){ return view; },card:card,finish:finish,setView:setView};
+window.FFConn={ready:ready,mount:mount,paint:paint,view:function(){ return view; },card:card,finish:finish,setView:setView};
 })();
