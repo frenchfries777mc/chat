@@ -203,18 +203,30 @@ function paint(){
   LIST.forEach(function(c){
     var on=c.conn(), w=E('div','cn'), ci=E('div','ci'); ci.innerHTML=SV[c.id]; w.appendChild(ci);
     var cm=E('div','cm'); cm.appendChild(E('b','',c.name)); cm.appendChild(E('div','by','공식')); cm.appendChild(E('p','',c.descr)); w.appendChild(cm);
-    var ca=E('div','ca'), b=E('button','',on?'사용':'연결'); b.type='button'; b.onclick=function(){ if(on) c.use(); else if(c.id==='drive') c.use(); else if(c.id==='notion') notionConnect(); else pConnect(); }; ca.appendChild(b);
-    if(on&&c.id!=='drive'){ var x=E('button','g','해제'); x.type='button'; x.onclick=function(){ disconnect(c.id); }; ca.appendChild(x); }
-    w.appendChild(ca); list.appendChild(w);
+    var ca=E('div','ca'), b=E('button',on?'g':'',on?'해제':'연결'); b.type='button';
+    b.onclick=function(){ if(on) disconnect(c.id); else if(c.id==='drive') gToken().then(function(){ say('Google 드라이브를 연결했어요'); paint(); }).catch(function(){ say('Google 연결에 실패했어요'); }); else if(c.id==='notion') notionConnect(); else pConnect(); };
+    ca.appendChild(b); w.appendChild(ca); list.appendChild(w);
   });
   DEV.forEach(function(c){
     var w=E('div','cn'), ci=E('div','ci'); if(/^data:image\/png;base64,/.test(c.icon||'')){ var im=E('img'); im.src=c.icon; im.alt=''; im.style.cssText='width:100%;height:100%;border-radius:inherit;object-fit:cover'; ci.appendChild(im); } else ci.appendChild(E('b','',(c.name||'?').slice(0,1))); w.appendChild(ci);
     var cm=E('div','cm'); var nb=E('b','',c.name); if(c.verified){ var ck=E('span','vk'); ck.title='인증됨'; ck.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'; nb.appendChild(ck); } cm.appendChild(nb); cm.appendChild(E('div','by',c.author||'')); cm.appendChild(E('p','',c.descr||'')); w.appendChild(cm);
-    var ca=E('div','ca'), b=E('button','','사용'); b.type='button'; b.onclick=function(){ useDev(c); }; ca.appendChild(b); w.appendChild(ca); list.appendChild(w);
+    var ins=devOn(c.id), ca=E('div','ca'), b=E('button',ins?'g':'',ins?'해제':'연결'); b.type='button'; b.onclick=function(){ devSet(c.id,!ins); paint(); say(ins?'연결을 해제했어요':c.name+'을 연결했어요'); }; ca.appendChild(b); w.appendChild(ca); list.appendChild(w);
   });
   loadDev();
   loadScript('https://accounts.google.com/gsi/client').catch(function(){}); loadScript('https://apis.google.com/js/api.js').catch(function(){});
 }
+
+/* ---------- 연결한 커넥터를 채팅창 + 버튼에 표시 ---------- */
+function devOn(id){ var a=get().dev; return Array.isArray(a)&&a.indexOf(id)>=0; }
+function devSet(id,on){ var s=get(), a=Array.isArray(s.dev)?s.dev.filter(function(x){ return x!==id; }):[]; if(on) a.push(id); s.dev=a; put(s); }
+var SHORT={drive:'드라이브',notion:'Notion',notepia:'Notepia'};
+function fillTools(box,closeFn){
+  function tb(icon,name,fn){ var b=E('button','tb cnt'); b.type='button'; var i=E('span','tbi'); if(typeof icon==='string') i.innerHTML=icon; else i.appendChild(icon); b.appendChild(i); b.appendChild(E('span','',name)); b.title=name; b.onclick=function(e){ e.stopPropagation(); closeFn(); fn(); }; box.appendChild(b); }
+  css0();
+  LIST.forEach(function(c){ if(c.conn()) tb(SV[c.id],SHORT[c.id]||c.name,c.use); });
+  DEV.forEach(function(c){ if(!devOn(c.id)) return; var ic; if(/^data:image\/png;base64,/.test(c.icon||'')){ ic=E('img'); ic.src=c.icon; ic.alt=''; } else ic=E('b','',(c.name||'?').slice(0,1)); tb(ic,c.name,function(){ useDev(c); }); });
+}
+function css0(){ if(document.getElementById('cnt-css')) return; var s=document.createElement('style'); s.id='cnt-css'; s.textContent='.tb.cnt .tbi svg,.tb.cnt .tbi img{width:21px;height:21px;border-radius:6px;display:block}.tb.cnt .tbi b{font-size:15px;font-weight:800;color:var(--fry)}'; document.head.appendChild(s); }
 
 /* ---------- 개발자 커넥터 ---------- */
 var DEV=[], devSig='';
@@ -369,5 +381,5 @@ function mount(app){
   if(/[?&]conn=/.test(location.search)){ setView('conn'); try{ history.replaceState(null,'',location.pathname); }catch(e){} }
 }
 
-window.FFConn={slash:slash,slashRun:slashRun,ready:ready,mount:mount,paint:paint,view:function(){ return view; },card:card,finish:finish,setView:setView};
+window.FFConn={fillTools:fillTools,slash:slash,slashRun:slashRun,ready:ready,mount:mount,paint:paint,view:function(){ return view; },card:card,finish:finish,setView:setView};
 })();
