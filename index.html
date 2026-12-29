@@ -610,9 +610,10 @@ function paintMain(){
     var mb=mitem('users',cur.kind==='group'?'멤버 · 초대':'대화 상대 · 초대'); mb.onclick=function(){ mn.remove(); membersModal(); };
     var nb2=mitem('mega','공지 '+(cur.notice?'바꾸기':'올리기')); nb2.onclick=function(){ mn.remove(); noticeModal(); };
     var sb2=mitem('clock','예약 메시지'); sb2.onclick=function(){ mn.remove(); schedModal(''); };
+    var smb=mitem('bot','대화 3줄 요약'); smb.onclick=function(){ mn.remove(); summarizeRoom(); };
     var bb=mitem('wall','방 배경'); bb.onclick=function(){ mn.remove(); bgModal(); };
     var pb=mitem('pin',cur.pinned?'고정 풀기':'위에 고정'); pb.onclick=function(){ mn.remove(); togglePin(rooms.find(function(x){ return x.id===cur.id; })||cur); };
-    if(cur.news){ var mu=mitem(cur.muted?'bell':'belloff',cur.muted?'알림 켜기':'알림 끄기'); mu.onclick=async function(ev){ ev.stopPropagation(); var nv=!cur.muted; var rr=await sb.from('ffc_members').update({muted:nv}).eq('room_id',cur.id).eq('user_id',me.id); if(rr.error){ toast('바꾸지 못했어요'); return; } cur.muted=nv; mn.remove(); toast(nv?'알림을 껐어요':'알림을 켰어요'); }; mn.appendChild(mu); mn.appendChild(cl); ch.appendChild(mn); } else { mn.appendChild(mb); if(PIN) mn.appendChild(pb); if(V3){ if(canManage(cur)){ mn.appendChild(nb2); mn.appendChild(bb); } mn.appendChild(sb2); } mn.appendChild(cl); mn.appendChild(del); ch.appendChild(mn); }
+    if(cur.news){ var mu=mitem(cur.muted?'bell':'belloff',cur.muted?'알림 켜기':'알림 끄기'); mu.onclick=async function(ev){ ev.stopPropagation(); var nv=!cur.muted; var rr=await sb.from('ffc_members').update({muted:nv}).eq('room_id',cur.id).eq('user_id',me.id); if(rr.error){ toast('바꾸지 못했어요'); return; } cur.muted=nv; mn.remove(); toast(nv?'알림을 껐어요':'알림을 켰어요'); }; mn.appendChild(mu); mn.appendChild(cl); ch.appendChild(mn); } else { mn.appendChild(mb); if(PIN) mn.appendChild(pb); if(V3){ if(canManage(cur)){ mn.appendChild(nb2); mn.appendChild(bb); } mn.appendChild(sb2); } mn.appendChild(smb); mn.appendChild(cl); mn.appendChild(del); ch.appendChild(mn); }
     setTimeout(function(){ document.addEventListener('click',function h(ev){ if(!mn.contains(ev.target)){ mn.remove(); document.removeEventListener('click',h); } }); },0); };
   var hav=roomAv(cur); t.style.cursor='pointer'; t.onclick=membersModal; ch.appendChild(back); ch.appendChild(hav); ch.appendChild(t); ch.appendChild(more); main.appendChild(ch);
   var box=el('div','msgs'); box.id='msgs'; main.appendChild(box); paintBg(); setTimeout(paintNotice,0);
@@ -1314,7 +1315,7 @@ async function trTaloric(text,to){
   if(r.status===200&&r.j&&r.j.answer) return String(r.j.answer).trim(); throw (r.j&&r.j.error)||'x'; }
 async function translateMsg(m){ if(!m||!m.id) return; var to=myLang(); var st=trs[m.id]; if(st&&st.s==='ok'&&st.l===to){ delete trs[m.id]; paintMsgs(false); return; }   // 다시 누르면 원문만
   trs[m.id]={s:'wait',l:to}; paintMsgs(false);
-  try{ var out=await trDevice(m.body,to); if(out==null) out=await trTaloric(m.body,to); trs[m.id]={s:'ok',t:String(out).slice(0,4000),l:to}; }
+  try{ var out=await trDevice(m.body,to); if(out==null&&CFLANG[to]){ var rc=await cfAI({a:'tr',text:String(m.body).slice(0,1000),to:to}); if(rc.status===200&&rc.j.text) out=rc.j.text; else if(rc.j&&rc.j.error==='daily_limit') throw 'daily_limit'; } if(out==null) out=await trTaloric(m.body,to); trs[m.id]={s:'ok',t:String(out).slice(0,4000),l:to}; }
   catch(e){ trs[m.id]={s:'err',l:to,e:TERR[e]||'번역하지 못했어요. 조금 뒤에 다시 해 주세요.'}; }
   paintMsgs(false); }
 function trBox(m,b){ var st=m.id&&trs[m.id]; if(!st) return; var d=el('div','trx'); d.appendChild(el('div','trh','🌐 '+(TRN[st.l]||st.l)+(st.s==='wait'?' · 번역 중…':'')));
@@ -1429,6 +1430,22 @@ function talCall(tok,body){ var h={'content-type':'application/json'}; if(tok) h
   return fetch(TAPI+'/site/ask',{method:'POST',headers:h,body:JSON.stringify(body),signal:ctl?ctl.signal:undefined}).then(function(r){ if(tm) clearTimeout(tm); return r.json().catch(function(){ return {}; }).then(function(j){ return {status:r.status,j:j||{}}; }); },function(){ if(tm) clearTimeout(tm); return {status:0,j:{error:'net'}}; }); }
 /* 묻기: 로그인이 풀렸으면(401) 로그인 없이 한 번 더 물어요 (Tools의 Taloric 상자와 같아요) */
 async function talAsk(q,ctx){ var body={q:String(q).slice(0,600),tool:'Frenchfries777 Chat',context:ctx||null}; var t=await talToken(); var r=await talCall(t,body); if(r.status===401&&t) r=await talCall('',body); return r; }
+/* Cloudflare Workers AI (ff-chat-ai): Taloric이 못 답할 때 대신 답하고, 번역·요약에도 써요 */
+var CFAI='https://ff-chat-ai.frenchfries777mc.workers.dev', CFLANG={ko:1,en:1,ja:1,zh:1,es:1,fr:1,de:1,ru:1};
+async function cfAI(body){ var t=await talToken(); if(!t) return {status:0,j:{error:'login'}};
+  try{ var r=await fetch(CFAI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify(body)}); var j=await r.json().catch(function(){ return {}; }); return {status:r.status,j:j||{}}; }
+  catch(e){ return {status:0,j:{error:'net'}}; } }
+async function summarizeRoom(){
+  if(!cur) return; var room=cur;
+  var lines=msgs.filter(function(m){ return !m.kind||m.kind==='text'||m.kind==='ai'; }).slice(-40).map(function(m){ return (m.kind==='ai'?'Taloric':(names[m.user_id]||'?'))+': '+String(m.body).slice(0,200); });
+  if(lines.length<3){ toast('요약할 대화가 아직 적어요'); return; }
+  toast('요약하는 중…'); var r=await cfAI({a:'sum',lines:lines});
+  if(!(r.status===200&&r.j.summary)){ toast(r.j&&r.j.error==='daily_limit'?'오늘 AI를 쓸 수 있는 양을 다 썼어요. 내일 다시 써 주세요.':'요약하지 못했어요'); return; }
+  var md=el('div','modal'), box=el('div','box'); box.appendChild(el('h3','','대화 3줄 요약'));
+  var tx=el('div','hint',''); tx.style.cssText='white-space:pre-wrap;line-height:1.7;font-size:14px;color:var(--text)'; tx.textContent=r.j.summary; box.appendChild(tx);
+  var act=el('div','act'), ok=el('button','ok','닫기'); ok.onclick=function(){ md.remove(); }; act.appendChild(ok); box.appendChild(act);
+  md.appendChild(box); md.onclick=function(e){ if(e.target===md) md.remove(); }; document.body.appendChild(md);
+}
 async function askAI(key,q){
   if(aiBusy){ toast('Taloric이 아직 답하는 중이에요'); return; } aiBusy=true;
   var room=cur, box=$('#msgs'), tmp=el('div','m aiwait'); var b=el('div','b ai'); var h=el('div','aih','🤖 Taloric 생각 중…'); var tx=el('div','tx'); b.appendChild(h); b.appendChild(tx); tmp.appendChild(el('div','col')); tmp.firstChild.appendChild(b); if(box){ box.appendChild(tmp); box.scrollTop=box.scrollHeight; }
@@ -1437,6 +1454,7 @@ async function askAI(key,q){
     var ctx={'대화방':roomTitle(room)+(room.kind==='group'?' (그룹 '+room.members.length+'명)':' (1:1)'),'부른 사람':names[me.id]||''};
     msgs.filter(function(m){ return (!V2||m.kind==='text'||m.kind==='ai'||!m.kind); }).slice(-10).forEach(function(m,i){ ctx['최근 대화 '+(i+1)]=(m.kind==='ai'?aiName((m.meta||{}).model):(names[m.user_id]||'?'))+': '+String(m.body).slice(0,300); });
     var r=await talAsk(q||'안녕!',ctx);
+    if(!(r.status===200&&r.j&&r.j.answer&&String(r.j.answer).trim())){ var r2=await cfAI({a:'ask',q:String(q||'안녕!').slice(0,600),ctx:ctx}); if(r2.status===200&&r2.j.answer) r={status:200,j:{answer:r2.j.answer,sources:[]}}; else if(r2.j&&r2.j.error==='daily_limit') r={status:429,j:{error:'daily_limit'}}; }
     tmp.remove();
     if(!(r.status===200&&r.j&&r.j.answer)){ toast(TERR[r.j&&r.j.error]||'Taloric이 지금은 답할 수 없어요. 조금 뒤에 다시 불러 주세요.'); return; }
     var ans=String(r.j.answer).trim(); if(!ans){ toast('Taloric이 답하지 못했어요'); return; }
