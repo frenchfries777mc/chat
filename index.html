@@ -980,7 +980,7 @@ function stickerSvg(id){ var s=STK.find(function(x){return x.id===id;}); if(!s) 
    새로 만드는 그림은 PNG(최대 128px로 줄여 data:URL로 저장). 예전 32×32 도트 그림(px, 1024글자 · 색 목록 EPAL은 순서를 바꾸면 안 돼요)도 그대로 보여요. */
 var EM=false, EPAL=['','#1c1405','#ffffff','#e5484d','#ff8a3d','#ffd34d','#6fe3a1','#2f9e6b','#6fc3ff','#3b6fe0','#a78bfa','#ff8fb8','#8a5a2b','#f2c9a0','#9a937f','#4a4636'];
 function okPx(p){ return typeof p==='string'&&p.length===1024&&/^[0-9a-f]+$/.test(p); }
-function imgOk(s){ return typeof s==='string'&&s.length<=40000&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+\/=]+$/.test(s); }
+function imgOk(s){ return typeof s==='string'&&((s.length<=40000&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+\/=]+$/.test(s))||(s.length<=150000&&/^data:image\/gif;base64,R0lGOD[A-Za-z0-9+\/=]+$/.test(s))); }
 function emOk(e){ return !!e&&(imgOk(e.img)||okPx(e.px)); }
 function emVis(e,size){ if(imgOk(e.img)){ var im=document.createElement('img'); im.src=e.img; im.alt=e.name||''; im.className='pxi'; im.draggable=false; im.style.width=size+'px'; im.style.height=size+'px'; return im; } return pxCanvas(e.px,size); }
 function pxDraw(cv,px,size){ cv.width=32; cv.height=32; var c=cv.getContext('2d'); c.clearRect(0,0,32,32);
@@ -1213,14 +1213,15 @@ function emoteStudio(onDone){
   var img=null;
   var md=el('div','modal'), box=el('div','box emb'); box.appendChild(el('h3','','🖼 이모티콘 만들기'));
   var wrap=el('div','emst'); var prev=el('div','emcv emprev'); wrap.appendChild(prev); box.appendChild(wrap);
-  var fi=document.createElement('input'); fi.type='file'; fi.accept='image/png'; fi.hidden=true; box.appendChild(fi);
-  function showPrev(){ prev.innerHTML=''; if(img){ var i=document.createElement('img'); i.src=img; i.className='pxi'; prev.appendChild(i); } else prev.appendChild(el('span','hint','PNG 그림을 골라 주세요\n(배경이 투명한 PNG가 좋아요)')); }
-  async function take(file){ if(!file) return; if(!(file.type==='image/png'||/\.png$/i.test(file.name||''))){ toast('PNG 파일만 올릴 수 있어요'); return; } if(file.size>8*1024*1024){ toast('파일이 너무 커요 (8MB까지)'); return; }
+  var fi=document.createElement('input'); fi.type='file'; fi.accept='image/png,image/gif'; fi.hidden=true; box.appendChild(fi);
+  function showPrev(){ prev.innerHTML=''; if(img){ var i=document.createElement('img'); i.src=img; i.className='pxi'; prev.appendChild(i); } else prev.appendChild(el('span','hint','PNG나 GIF를 골라 주세요\n(배경이 투명한 PNG가 좋아요)')); }
+  async function take(file){ if(!file) return; var gif=file.type==='image/gif'||/\.gif$/i.test(file.name||''); if(!gif&&!(file.type==='image/png'||/\.png$/i.test(file.name||''))){ toast('PNG나 GIF 파일만 올릴 수 있어요'); return; } if(file.size>8*1024*1024){ toast('파일이 너무 커요 (8MB까지)'); return; }
+    if(gif){ if(file.size>105000){ toast('GIF는 100KB까지 올릴 수 있어요'); return; } var d=await new Promise(function(ok){ var fr=new FileReader(); fr.onload=function(){ ok(String(fr.result||'')); }; fr.onerror=function(){ ok(''); }; fr.readAsDataURL(file); }); if(!imgOk(d)){ toast('GIF가 너무 커요 (100KB까지)'); return; } img=d; showPrev(); return; }
     try{ img=await pngFit(file); }catch(e){ toast((e&&e.message)||'그림을 읽지 못했어요'); return; } showPrev(); }
   fi.onchange=function(){ take(fi.files&&fi.files[0]); fi.value=''; };
   prev.onclick=function(){ fi.click(); };
   prev.ondragover=function(e){ e.preventDefault(); }; prev.ondrop=function(e){ e.preventDefault(); take(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]); };
-  var tl=el('div','emtools'); var pk=el('button','','📁 PNG 고르기'); pk.type='button'; pk.onclick=function(){ fi.click(); }; tl.appendChild(pk);
+  var tl=el('div','emtools'); var pk=el('button','','📁 PNG·GIF 고르기'); pk.type='button'; pk.onclick=function(){ fi.click(); }; tl.appendChild(pk);
   var cl=el('button','','지우기'); cl.type='button'; cl.onclick=function(){ img=null; showPrev(); }; tl.appendChild(cl); box.appendChild(tl);
   var f=el('div','emform'); var nm=el('input'); nm.type='text'; nm.maxLength=12; nm.placeholder='이름 (12자까지)';
   var l1=el('label','fl2'); l1.appendChild(el('span','','이름')); l1.appendChild(nm);
@@ -1238,7 +1239,7 @@ function emoteStudio(onDone){
   async function loadMine(){ mineBox.innerHTML=''; var r=await sb.from('ffc_emotes').select('id,name,px,img').eq('owner',me.id).order('created_at',{ascending:false}); var a=(r&&r.data)||[]; if(!a.length) return; mineBox.appendChild(el('div','sub2','내가 만든 이모티콘'));
     a.forEach(function(e){ if(!emOk(e)) return; var row=el('div','emrow'); row.appendChild(emVis(e,36)); var t=el('div','emt'); t.appendChild(el('b','',e.name)); row.appendChild(t); mineBox.appendChild(row); }); }
   var act=el('div','act'), no=el('button','','닫기'); no.onclick=function(){ md.remove(); }; var ok=el('button','ok','만들기');
-  ok.onclick=async function(){ if(!img){ toast('PNG 그림을 골라 주세요'); return; } var n=nm.value.trim(); if(!n){ toast('이름을 적어 주세요'); return; }
+  ok.onclick=async function(){ if(!img){ toast('PNG나 GIF를 골라 주세요'); return; } var n=nm.value.trim(); if(!n){ toast('이름을 적어 주세요'); return; }
     ok.disabled=true; var r=await sb.rpc('ffc_emote_create',{p_name:n,p_img:img,p_price:0,p_listed:false}); ok.disabled=false;
     if(r.error){ toast(emoteErr(r.error)); return; }
     var eid=r.data, dv=dest.value, pr=Math.max(0,Math.min(10000,parseInt(dpr.value,10)||0)), msg='만들었어요. 내 이모티콘에서 보낼 수 있어요', r2=null;
