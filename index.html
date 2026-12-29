@@ -394,6 +394,7 @@ html[data-ff-theme=light] .top .fry,html[data-ff-theme=light] .hero .logo,html[d
 <div id="root"></div>
 <script src="connectors.js?v=20261229d"></script>
 <script src="call.js?v=20261229a"></script>
+<script src="html.js?v=20261229a"></script>
 <script>
 (function(){
 var root=document.getElementById('root'), sb=null, me=null;
@@ -672,6 +673,7 @@ function paintMain(){
   if(PL) tb('poll','투표',pollModal);
   tb('bot','Taloric 부르기',function(){ ta.value='@Taloric '+ta.value.replace(AIRE,''); ta.focus(); ta.oninput(); },'Taloric');
   if(others().length) tb('coin','Hub Coin 내기',betModal,'코인 내기');
+  if(window.FFHtml) FFHtml.fillTools(tools,function(){ plusSet(false); });
   if(window.FFConn&&FFConn.fillTools) FFConn.fillTools(tools,function(){ plusSet(false); });
   if(!V2) [].forEach.call(tools.querySelectorAll('.tb'),function(b){ b.classList.add('off'); b.title='준비 중'; b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); toast('아직 준비 중이에요'); }; });
   document.addEventListener('click',function(e){ [].forEach.call(document.querySelectorAll('.stkp,.aip'),function(p){ if(!p.contains(e.target)) p.remove(); }); });
@@ -1274,6 +1276,7 @@ function linkify(text,box){
 }
 function renderBody(m){
   var k=V2&&m.kind||'text', meta=m.meta||{};
+  if(k==='text'&&meta.html&&window.FFHtml){ var hc=FFHtml.card(meta.html); if(hc) return hc; }
   if(k==='text'&&meta.card&&window.FFConn){ var cc=FFConn.card(meta.card); if(cc) return cc; }
   if(k==='sticker'){ var s=meta&&(meta.img||meta.px)?pxSticker(meta):stickerSvg(meta&&meta.s); if(s){ if(meta.t){ var w2=el('div','stkt'); w2.appendChild(s); (function(){ var cx=el('div','b stkx'); linkify(String(meta.t).slice(0,1000),cx); w2.appendChild(cx); })(); return w2; } return s; } }
   if(k==='image') return imageBox(meta);
