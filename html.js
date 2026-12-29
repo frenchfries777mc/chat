@@ -18,7 +18,7 @@ function css(){
   +'.hcard button{flex:none;height:34px;padding:0 12px;border-radius:10px;border:0;background:var(--fry);color:#1a1405;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:5px}'
   +'.hplay{position:fixed;z-index:70;top:64px;left:8px;right:8px;margin:0 auto;max-width:720px;height:min(62vh,540px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:#000;overflow:hidden;box-shadow:0 10px 36px rgba(0,0,0,.5)}'
   +'.hplay .hb{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;background:var(--panel,#121317);border-bottom:1px solid var(--line);font-size:13px;color:var(--text)}.hplay .hb b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-  +'.hplay .hb button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:12px;cursor:pointer}.hplay iframe{flex:1;width:100%;border:0;background:#fff}'
+  +'.hplay .hb button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:12px;cursor:pointer}.hplay.hfull{top:0;left:0;right:0;max-width:none;height:100%;border-radius:0;border:0}.hplay iframe{flex:1;width:100%;border:0;background:#fff}'
   +'.hmd textarea{width:100%;min-height:150px;resize:vertical;background:var(--s1);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;outline:0}.hmd input[type=text]{width:100%;margin-bottom:8px}.hmd .hn{font-size:12px;color:var(--dim);margin:6px 0}'
   +'.tb.hbt .tbi svg{width:21px;height:21px}';
   document.head.appendChild(s);
@@ -73,14 +73,19 @@ async function open(h){
   css(); close(); var html;
   try{ html=h.raw!=null?h.raw:await unpack(h); }catch(e){ say('이 브라우저에서는 열 수 없어요'); return; }
   var w=E('div','hplay'), bar=E('div','hb'); bar.appendChild(E('b','',h.n||'HTML'));
-  var fs=E('button','','전체화면'), rl=E('button','','다시 시작'), cl=E('button','','닫기'); [fs,rl,cl].forEach(function(b){ b.type='button'; bar.appendChild(b); });
+  var fs=E('button','','전체화면'), sh=E('button','','공유'), rl=E('button','','다시 시작'), cl=E('button','','닫기'); [fs,sh,rl,cl].forEach(function(b){ b.type='button'; bar.appendChild(b); });
   var fr=document.createElement('iframe'); fr.setAttribute('sandbox','allow-scripts allow-pointer-lock'); fr.setAttribute('allow','autoplay; fullscreen'); fr.setAttribute('allowfullscreen',''); fr.referrerPolicy='no-referrer'; fr.srcdoc=srcdoc(html);
   fr.onload=function(){ try{ fr.focus(); }catch(e){} };
-  fs.onclick=function(){ var f=fr.requestFullscreen||fr.webkitRequestFullscreen; if(f) f.call(fr); else say('이 브라우저는 전체화면을 지원하지 않아요'); };
+  var big=false; function fit(on){ big=on; w.classList.toggle('hfull',on); fs.textContent=on?'작게':'전체화면'; }
+  fs.onclick=function(){ if(big){ if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen(); fit(false); return; } fit(true); var f=w.requestFullscreen||w.webkitRequestFullscreen; if(f){ try{ var r=f.call(w); if(r&&r.catch) r.catch(function(){}); }catch(e){} } };
+  var onfs=function(){ if(!document.fullscreenElement&&big) fit(false); }; document.addEventListener('fullscreenchange',onfs); w._off=function(){ document.removeEventListener('fullscreenchange',onfs); };
+  sh.onclick=async function(){ var name=((h.n||'game').replace(/[\\/:*?\"<>|]/g,'')||'game')+'.html', f=new File([html],name,{type:'text/html'});
+    try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:h.n||'HTML'}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+    var a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000); say('파일로 저장했어요'); };
   rl.onclick=function(){ fr.srcdoc=srcdoc(html); };
   cl.onclick=close; w.appendChild(bar); w.appendChild(fr); document.body.appendChild(w); player=w;
 }
-function close(){ if(player){ var f=player.querySelector('iframe'); if(f) f.srcdoc=''; player.remove(); player=null; } }
+function close(){ if(player){ if(player._off) player._off(); var f=player.querySelector('iframe'); if(f) f.srcdoc=''; player.remove(); player=null; } }
 
 /* 말풍선 카드 */
 function card(h){
