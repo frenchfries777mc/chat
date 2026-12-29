@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 var MAXRAW=400000, MAXPACK=120000;
-var CSP="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'";
+var CSP="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src https://0.peerjs.com wss://0.peerjs.com; frame-src 'none'; form-action 'none'";
 var cssOk=false, player=null;
 function X(){ return window.FFCtx; }
 function E(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
@@ -49,7 +49,7 @@ function sendModal(){
   var ti=E('input'); ti.type='text'; ti.placeholder='제목 (비우면 HTML의 title)'; ti.maxLength=40;
   var ta=E('textarea'); ta.placeholder='HTML 코드를 붙여넣거나 아래에서 파일을 고르세요'; ta.spellcheck=false;
   var fi=E('input'); fi.type='file'; fi.accept='.html,.htm,text/html'; fi.style.cssText='margin-top:8px;width:100%;font-size:13px';
-  var note=E('div','hn','받는 사람은 플레이를 눌러야 실행돼요. 창 안에서는 인터넷과 이 사이트의 정보에 닿지 않아요. 압축 후 120KB까지.');
+  var note=E('div','hn','받는 사람은 플레이를 눌러야 실행돼요. 창 안에서는 PeerJS 서버 외의 인터넷과 이 사이트의 정보에 닿지 않아요. 압축 후 120KB까지.');
   fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(!f) return; if(f.size>MAXRAW){ say('파일이 너무 커요 (400KB까지)'); fi.value=''; return; } var r=new FileReader(); r.onload=function(){ ta.value=String(r.result||''); if(!ti.value) ti.value=titleOf(ta.value)||f.name.replace(/\.html?$/i,'').slice(0,40); }; r.readAsText(f); };
   [ti,ta,fi,note].forEach(function(e){ box.appendChild(e); });
   var act=E('div','act'), no=E('button','','취소'), pv=E('button','','미리보기'), ok=E('button','ok','보내기'); [no,pv,ok].forEach(function(b){ b.type='button'; act.appendChild(b); }); box.appendChild(act); md.appendChild(box);
