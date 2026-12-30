@@ -395,10 +395,11 @@ html[data-ff-theme=light] .top .fry,html[data-ff-theme=light] .hero .logo,html[d
 <script src="connectors.js?v=20261229d"></script>
 <script src="call.js?v=20261229a"></script>
 <script src="html.js?v=20261229d"></script>
+<script src="extras.js?v=20261230a"></script>
 <script>
 (function(){
 var root=document.getElementById('root'), sb=null, me=null;
-window.FFCtx={names:function(){return names;},sb:function(){return sb;},me:function(){return me;},cur:function(){return cur;},rooms:function(){return rooms;},cols:function(){return COLS;},add:function(m){return add(m);},roomTitle:function(r){return roomTitle(r);},toast:function(t){return toast(t);},paintList:function(){return paintList();},loadRooms:function(){return loadRooms();},openRoom:function(i){return openRoom(i);}};
+window.FFCtx={names:function(){return names;},sb:function(){return sb;},me:function(){return me;},cur:function(){return cur;},rooms:function(){return rooms;},cols:function(){return COLS;},add:function(m){return add(m);},roomTitle:function(r){return roomTitle(r);},toast:function(t){return toast(t);},paintList:function(){return paintList();},loadRooms:function(){return loadRooms();},openRoom:function(i){return openRoom(i);},msgs:function(){return msgs;},reacts:function(){return reacts;},react:function(m,e){return toggleReact(m,e);},cfAI:function(b){return cfAI(b);},sendKind:function(k,b,m){return sendKind(k,b,m);}};
 var friends=[], rooms=[], names={}, cur=null, tab='chats', chan=null, msgs=[], seen={}, oldest=null;
 var $=function(s,e){return (e||document).querySelector(s);};
 function el(t,c,x){var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e;}
@@ -615,7 +616,7 @@ function paintMain(){
     var smb=mitem('bot','대화 3줄 요약'); smb.onclick=function(){ mn.remove(); summarizeRoom(); };
     var bb=mitem('wall','방 배경'); bb.onclick=function(){ mn.remove(); bgModal(); };
     var pb=mitem('pin',cur.pinned?'고정 풀기':'위에 고정'); pb.onclick=function(){ mn.remove(); togglePin(rooms.find(function(x){ return x.id===cur.id; })||cur); };
-    if(cur.news){ var mu=mitem(cur.muted?'bell':'belloff',cur.muted?'알림 켜기':'알림 끄기'); mu.onclick=async function(ev){ ev.stopPropagation(); var nv=!cur.muted; var rr=await sb.from('ffc_members').update({muted:nv}).eq('room_id',cur.id).eq('user_id',me.id); if(rr.error){ toast('바꾸지 못했어요'); return; } cur.muted=nv; mn.remove(); toast(nv?'알림을 껐어요':'알림을 켰어요'); }; mn.appendChild(mu); mn.appendChild(cl); ch.appendChild(mn); } else { mn.appendChild(mb); if(PIN) mn.appendChild(pb); if(V3){ if(canManage(cur)){ mn.appendChild(nb2); mn.appendChild(bb); } mn.appendChild(sb2); } mn.appendChild(smb); mn.appendChild(cl); mn.appendChild(del); ch.appendChild(mn); }
+    if(cur.news){ var mu=mitem(cur.muted?'bell':'belloff',cur.muted?'알림 켜기':'알림 끄기'); mu.onclick=async function(ev){ ev.stopPropagation(); var nv=!cur.muted; var rr=await sb.from('ffc_members').update({muted:nv}).eq('room_id',cur.id).eq('user_id',me.id); if(rr.error){ toast('바꾸지 못했어요'); return; } cur.muted=nv; mn.remove(); toast(nv?'알림을 껐어요':'알림을 켰어요'); }; mn.appendChild(mu); mn.appendChild(cl); ch.appendChild(mn); } else { mn.appendChild(mb); if(PIN) mn.appendChild(pb); if(V3){ if(canManage(cur)){ mn.appendChild(nb2); mn.appendChild(bb); } mn.appendChild(sb2); } mn.appendChild(smb); if(window.FFX&&V2&&!cur.news){ var pcb=mitem('bot','방 AI 캐릭터'); pcb.onclick=function(){ mn.remove(); FFX.personaModal(); }; mn.appendChild(pcb); } mn.appendChild(cl); mn.appendChild(del); ch.appendChild(mn); }
     setTimeout(function(){ document.addEventListener('click',function h(ev){ if(!mn.contains(ev.target)){ mn.remove(); document.removeEventListener('click',h); } }); },0); };
   var hav=roomAv(cur); t.style.cursor='pointer'; t.onclick=membersModal; ch.appendChild(back); ch.appendChild(hav); ch.appendChild(t); if(window.FFCall&&!cur.news) ch.appendChild(FFCall.button()); ch.appendChild(more); main.appendChild(ch);
   var box=el('div','msgs'); box.id='msgs'; main.appendChild(box); paintBg(); setTimeout(paintNotice,0);
@@ -653,9 +654,10 @@ function paintMain(){
     if(pendSt){ var st=pendSt; pendSt=null; paintStBar(); ta.value=''; send.disabled=true; ta.style.height='auto'; var sm=Object.assign({},st.meta); if(v) sm.t=v.slice(0,1000); if(replyTo&&V2) sm.reply=replyTo; replyTo=null; paintReplyBar(); dsave(''); var sr=await sendKind('sticker','(스티커) '+st.name+(v?' '+v:''),sm); if(!sr){ pendSt=st; paintStBar(); ta.value=v; dsave(v); send.disabled=false; } return; }
     ta.value=''; dsave(''); send.disabled=true; ta.style.height='auto';
     var row={room_id:cur.id,user_id:me.id,body:v}; if(replyTo&&V2){ row.meta={reply:replyTo}; } replyTo=null; paintReplyBar();
+    if(window.FFX&&V2){ var fxv=FFX.fx(); if(fxv){ row.meta=Object.assign(row.meta||{},{fx:fxv}); } }
     var r=await sb.from('ffc_msgs').insert(row).select(COLS).single();
     if(r.error){ toast('보내지 못했어요'); ta.value=v; dsave(v); send.disabled=false; return; } add(r.data);
-    var am=AIRE.exec(v); if(am&&V2) askAI(aiKey(am[1]),v.replace(AIRE,'').trim()); }
+    var am=AIRE.exec(v); if(am&&V2) askAI(aiKey(am[1]),v.replace(AIRE,'').trim()); else if(window.FFX&&V2) FFX.maybePersona(v); }
   send.onclick=go;
   var comp=el('div','comp'); var tools=el('div','tools');
   function plusSet(o){ comp.classList.toggle('open',!!o); plus.setAttribute('aria-expanded',o?'true':'false'); plus.innerHTML=ico(o?'x':'plus',22); }
@@ -674,6 +676,7 @@ function paintMain(){
   tb('bot','Taloric 부르기',function(){ ta.value='@Taloric '+ta.value.replace(AIRE,''); ta.focus(); ta.oninput(); },'Taloric');
   if(others().length) tb('coin','Hub Coin 내기',betModal,'코인 내기');
   if(window.FFHtml) FFHtml.fillTools(tools,function(){ plusSet(false); });
+  if(window.FFX&&V2) FFX.fillTools(tools,function(){ plusSet(false); });
   if(window.FFConn&&FFConn.fillTools) FFConn.fillTools(tools,function(){ plusSet(false); });
   if(!V2) [].forEach.call(tools.querySelectorAll('.tb'),function(b){ b.classList.add('off'); b.title='준비 중'; b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); toast('아직 준비 중이에요'); }; });
   document.addEventListener('click',function(e){ [].forEach.call(document.querySelectorAll('.stkp,.aip'),function(p){ if(!p.contains(e.target)) p.remove(); }); });
@@ -702,6 +705,7 @@ function paintMsgs(bottom){
     row.dataset.mid=m.id;
     var rb=m.kind==='del'?el('div','b del','삭제된 메시지예요'):renderBody(m);
     if(m.meta&&m.meta.reply&&rb.classList.contains('b')) rb.insertBefore(quoteBox(m.meta.reply),rb.firstChild);
+    if(window.FFX) FFX.decorate(rb,m);
     col.appendChild(rb); if(/card|stk|imgs/.test(rb.className)) col.classList.add('wide');
     var rx=reactRow(m); if(rx) col.appendChild(rx);
     if(m.kind!=='del'&&m.id) row.appendChild(hookMsg(m,rb));
@@ -710,6 +714,7 @@ function paintMsgs(bottom){
     box.appendChild(row); lastU=m.user_id; if(cacheable) rowCache[m.id]={sig:sig,node:row};
   });
   if(bottom) box.scrollTop=box.scrollHeight; else box.scrollTop=box.scrollHeight-keep;
+  if(window.FFX) FFX.after();
 }
 var olderBusy=false;
 async function older(){
@@ -1277,6 +1282,7 @@ function linkify(text,box){
 }
 function renderBody(m){
   var k=V2&&m.kind||'text', meta=m.meta||{};
+  if(k==='text'&&meta.plan&&window.FFX){ var pcd=FFX.plan(m); if(pcd) return pcd; }
   if(k==='text'&&meta.html&&window.FFHtml){ var hc=FFHtml.card(meta.html); if(hc) return hc; }
   if(k==='text'&&meta.card&&window.FFConn){ var cc=FFConn.card(meta.card); if(cc) return cc; }
   if(k==='sticker'){ var s=meta&&(meta.img||meta.px)?pxSticker(meta):stickerSvg(meta&&meta.s); if(s){ if(meta.t){ var w2=el('div','stkt'); w2.appendChild(s); (function(){ var cx=el('div','b stkx'); linkify(String(meta.t).slice(0,1000),cx); w2.appendChild(cx); })(); return w2; } return s; } }
@@ -1287,7 +1293,7 @@ function renderBody(m){
   if(k==='poll'&&PL) return pollCard(meta.poll);
   if(k==='bracket'){ var o=el('div','b'); o.textContent='🏆 (없어진 대진표)'; return o; }
   var b=el('div','b'+(k==='ai'?' ai':''));
-  if(k==='ai'){ var h=el('div','aih'); h.textContent='🤖 '+aiName(meta.model)+(meta.by?' · '+(names[meta.by]||'')+'님이 불렀어요':''); b.appendChild(h); }
+  if(k==='ai'){ var h=el('div','aih'); h.textContent=(meta.pn?'':'🤖 ')+(meta.pn||aiName(meta.model))+(meta.by?' · '+(names[meta.by]||'')+'님이 불렀어요':''); b.appendChild(h); }
   var tx=el('div','tx'); linkify(m.body,tx); b.appendChild(tx); if(m.user_id!==(me&&me.id)&&mntMe(m.body)) b.classList.add('mnme');
   if(k==='ai'&&meta.src&&meta.src.length){ var sr=el('div','aisrc'); meta.src.forEach(function(x){ if(!/^https:\/\/(([a-z0-9-]+\.)*frenchfries777\.com|ko\.wikipedia\.org)\//i.test(String(x.u))) return; var a=el('a','',x.t||x.u); a.href=x.u; a.target='_blank'; a.rel='noopener'; sr.appendChild(a); }); if(sr.childNodes.length) b.appendChild(sr); }
   foldBox(m,b,tx); trBox(m,b);
